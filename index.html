@@ -227,6 +227,15 @@ html.wide .fab{right:auto;left:calc(42% - 3.6rem)}
 .mrow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.3rem .75rem;text-align:left;width:100%;border:0;
   background:var(--surface);border-radius:1.1rem;padding:.8rem 1rem;margin-top:.5rem;box-shadow:var(--shadow)}
 .mrow .name{font-size:.95rem}
+.mrow .hint,.cands .hint{grid-column:1/-1;font-size:.78rem;color:var(--sub)}
+.mrow.pend{background:var(--blue-soft)}
+.mrow.pend .code{background:none;color:var(--blue);padding-left:0}
+.mrow.pend .name{color:var(--blue)}
+.cands{grid-column:1/-1;display:flex;flex-direction:column;gap:.4rem;margin-top:.2rem}
+.cand{border:0;border-radius:.7rem;background:var(--surface);color:var(--ink);padding:.5rem .7rem;font-size:.85rem;line-height:1.45;text-align:left;display:grid;grid-template-columns:1fr auto;gap:.1rem .6rem;width:100%}
+.cand i{font-style:normal;color:var(--sub);font-size:.8rem;font-variant-numeric:tabular-nums}
+.cand span{grid-column:1/-1;overflow-wrap:anywhere}
+.cand b{font:600 .85rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--pri)}
 .mrow.miss{background:var(--rose-soft)}
 .mrow.miss .code{background:none;color:var(--rose);padding-left:0}
 .mrow.miss .name{color:var(--rose)}
@@ -322,7 +331,7 @@ html.wide .item.sel{box-shadow:inset 0 0 0 .14rem var(--pri-mid)}
   </div>
   <div class="sheet-body">
     <textarea class="note" id="mIn" rows="4" autocapitalize="characters" autocomplete="off" spellcheck="false"
-      placeholder="貼上多個代碼，用空白、逗號或換行分隔。"></textarea>
+      placeholder="貼上多個代碼，用空白、逗號或換行分隔。&#10;代碼不用打完整，例如 28016 會找到 28016C。"></textarea>
     <div id="mOut"></div>
   </div>
   <div class="actions">
@@ -375,7 +384,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='17';
+const APP_VER='18';
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
@@ -692,21 +701,41 @@ $('expBtn').addEventListener('click',()=>{
 
 /* ---------- 多筆查詢 ---------- */
 let multi=[];
+/* 不必打完整代碼：完全相同優先；否則找「開頭相同」的代碼，只有一個就直接採用，有多個就列出來讓使用者選 */
 function parseMulti(text){
-  return norm(text).toUpperCase().split(/[\s,、;]+/).filter(Boolean).map(code=>({code,item:pick(code)}));
+  const keys=[...codeMap.keys()];
+  return norm(text).toUpperCase().split(/[\s,、;]+/).filter(Boolean).map(tok=>{
+    if(codeMap.has(tok))return {code:tok,item:pick(tok),cands:[]};
+    const c=tok.length>=2?keys.filter(k=>k.startsWith(tok)):[];
+    if(c.length===1)return {code:tok,item:pick(c[0]),cands:[],auto:true};
+    return {code:tok,item:null,cands:c};
+  });
 }
 function renderMulti(){
   multi=parseMulti($('mIn').value);store.set('nhi.multi',$('mIn').value);
-  if(!multi.length){$('mOut').innerHTML='<div class="empty">貼上代碼後，這裡會列出每一筆的名稱、點數和合計。</div>';return}
-  const found=multi.filter(e=>e.item),miss=multi.length-found.length;
+  if(!multi.length){$('mOut').innerHTML='<div class="empty">貼上代碼後，這裡會列出每一筆的名稱、點數和合計。<br>代碼不用打完整，例如打 28016 就會找到 28016C。</div>';return}
+  const found=multi.filter(e=>e.item),pend=multi.filter(e=>!e.item&&e.cands.length).length,miss=multi.length-found.length-pend;
   const total=found.reduce((a,e)=>a+e.item.pts,0);
-  $('mOut').innerHTML=`<div class="total"><span>${found.length} 筆${miss?`，${miss} 筆查不到`:''}</span><span><b>${total.toLocaleString()}</b><small>點</small></span></div>`+
-    multi.map(e=>e.item?`<button class="mrow" type="button" data-i="${e.item.i}">
+  $('mOut').innerHTML=`<div class="total"><span>${found.length} 筆${pend?`，${pend} 筆待選`:''}${miss?`，${miss} 筆查不到`:''}</span><span><b>${total.toLocaleString()}</b><small>點</small></span></div>`+
+    multi.map((e,n)=>e.item?`<button class="mrow" type="button" data-i="${e.item.i}">
         <span class="code">${esc(e.item.code)}</span><span class="pts">${e.item.pts.toLocaleString()}<small>點</small></span>
         <span class="name">${esc(e.item.name)}</span>
-      </button>`:`<div class="mrow miss"><span class="code">${esc(e.code)}</span><span class="pts"></span><span class="name">查不到這個代碼</span></div>`).join('');
+        ${e.auto?`<span class="hint">輸入的是 ${esc(e.code)}</span>`:''}
+      </button>`:e.cands.length?`<div class="mrow pend"><span class="code">${esc(e.code)}</span><span class="pts"></span>
+        <span class="name">符合 ${e.cands.length} 個代碼，請選一個：</span>
+        <span class="cands">${e.cands.slice(0,12).map(c=>{const t=pick(c);return `<button type="button" class="cand" data-n="${n}" data-code="${esc(c)}"><b>${esc(c)}</b><i>${t?t.pts.toLocaleString()+' 點':''}</i><span>${esc(t?t.name:'')}</span></button>`}).join('')}${e.cands.length>12?`<span class="hint">還有 ${e.cands.length-12} 個，請多打幾碼</span>`:''}</span>
+      </div>`:`<div class="mrow miss"><span class="code">${esc(e.code)}</span><span class="pts"></span><span class="name">查不到這個代碼</span></div>`).join('');
 }
-function multiRows(){return multi.map(e=>e.item?[e.item.code,e.item.name,e.item.pts,e.item.range]:[e.code,'查不到這個代碼','',''])}
+/* 從候選中選一個：把輸入框裡對應的那一段換成完整代碼 */
+function chooseCand(n,code){
+  const parts=$('mIn').value.split(/([\s,、;，；]+)/);let k=-1;
+  for(let j=0;j<parts.length;j++){
+    if(!parts[j]||/^[\s,、;，；]+$/.test(parts[j]))continue;
+    if(++k===n){parts[j]=code;break}
+  }
+  $('mIn').value=parts.join('');renderMulti();
+}
+function multiRows(){return multi.map(e=>e.item?[e.item.code,e.item.name,e.item.pts,e.item.range]:[e.code,e.cands.length?'符合多個代碼，尚未選擇':'查不到這個代碼','',''])}
 const multiTotal=()=>multi.filter(e=>e.item).reduce((a,e)=>a+e.item.pts,0);
 let mTimer;
 $('mIn').addEventListener('input',()=>{clearTimeout(mTimer);mTimer=setTimeout(renderMulti,200)});
@@ -723,6 +752,7 @@ $('mXlsx').addEventListener('click',()=>{
   toast('已匯出 '+multi.length+' 筆');
 });
 $('mOut').addEventListener('click',e=>{
+  const c=e.target.closest('.cand');if(c){chooseCand(+c.dataset.n,c.dataset.code);return}
   const b=e.target.closest('.mrow[data-i]');if(!b)return;
   if(isWide())$('multi').close();
   openItem(+b.dataset.i,{user:true});
