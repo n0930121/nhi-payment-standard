@@ -54,8 +54,9 @@
 /* 莫蘭迪五色系 × 亮色／暗色。html 上的 data-theme、data-mode 由最上方的程式設定 */
 :root{--bg:#e7ebef;--surface:#f6f8f9;--surface2:#edf0f3;--ink:#3d444e;--sub:#626b77;--line:#d3d9e0;--pri:#587087;--pri-ink:#f6f8f9;--pri-soft:#d5dee7;--pri-mid:#8a9db0;--pts:#94665d;
   --rose:#94665d;--rose-soft:#efe0da;--blue-soft:#e9e3d6;--blue:#6f6550;--mark:#ead9b0;--mark-ink:#3d444e;
+  --warn:#7a5c12;--warn-soft:#f3e6c0;
   --shadow:0 .0625rem .125rem rgba(60,60,60,.06),0 .375rem 1rem rgba(60,60,60,.05);color-scheme:light}
-html[data-mode=dark]{--rose:#e0b9af;--rose-soft:#4a3d39;--blue-soft:#454035;--blue:#d8cba9;--mark:#6a5e42;--mark-ink:#f5ecd8;--shadow:none;color-scheme:dark}
+html[data-mode=dark]{--warn:#ecd391;--warn-soft:#4a3f22;--rose:#e0b9af;--rose-soft:#4a3d39;--blue-soft:#454035;--blue:#d8cba9;--mark:#6a5e42;--mark-ink:#f5ecd8;--shadow:none;color-scheme:dark}
 html[data-mode=light][data-theme=blue]{--bg:#e7ebef;--surface:#f6f8f9;--surface2:#edf0f3;--ink:#3d444e;--sub:#626b77;--line:#d3d9e0;--pri:#587087;--pri-ink:#f6f8f9;--pri-soft:#d5dee7;--pri-mid:#8a9db0;--pts:#94665d}
 html[data-mode=dark][data-theme=blue]{--bg:#22262b;--surface:#2c3138;--surface2:#363c44;--ink:#e4e8ec;--sub:#a4adb7;--line:#414850;--pri:#a9bdcf;--pri-ink:#1e2730;--pri-soft:#364350;--pri-mid:#7d91a4;--pts:#e0b9af}
 html[data-mode=light][data-theme=green]{--bg:#e9ece6;--surface:#f7f8f5;--surface2:#eef1eb;--ink:#414640;--sub:#677064;--line:#d7dcd2;--pri:#5e7262;--pri-ink:#f7f8f5;--pri-soft:#d9e2d7;--pri-mid:#8fa08f;--pts:#94665d}
@@ -132,7 +133,9 @@ main.wrap{padding:.5rem 1rem calc(env(safe-area-inset-bottom) + 1.75rem)}
 .snip{grid-column:1/-1;font-size:.85rem;color:var(--sub);background:var(--surface2);border-radius:.6rem;padding:.4rem .6rem;overflow-wrap:anywhere}
 .meta{grid-column:1/-1;display:flex;gap:.35rem;flex-wrap:wrap}
 .tag{font-size:.75rem;padding:.1rem .55rem;border-radius:.6rem;background:var(--blue-soft);color:var(--blue)}
-.tag.warn{background:var(--rose-soft);color:var(--rose)}
+.tag.warn{background:var(--warn-soft);color:var(--warn);display:inline-flex;align-items:center;gap:.3rem;font-weight:600}
+.tag.warn::before{content:"!";width:.95rem;height:.95rem;border-radius:50%;background:var(--warn);color:var(--warn-soft);
+  font-size:.68rem;font-weight:700;line-height:.95rem;text-align:center;flex:none}
 mark{background:var(--mark);color:var(--mark-ink);border-radius:.2rem;padding:0 .06rem}
 .empty{text-align:center;color:var(--sub);padding:3rem .75rem}
 .more{height:1px}
@@ -224,6 +227,47 @@ html[data-style=paper] .total{border-radius:.9rem}
   display:flex;flex-direction:column;align-items:center;gap:.45rem;box-shadow:var(--shadow)}
 .sw i{width:2.3rem;height:2.3rem;border-radius:50%;display:block}
 .sw button[aria-pressed="true"]{color:var(--ink);font-weight:600;box-shadow:inset 0 0 0 .14rem var(--pri-mid)}
+/* ---------- 精緻化：字、框線、控制項、提醒 ---------- */
+h1{letter-spacing:.06em}
+.name{font-weight:500}
+.pts,.big,.total b{font-feature-settings:"tnum" 1,"lnum" 1}
+.top{display:flex;align-items:center;gap:.55rem;min-width:0}
+.cat{display:inline-flex;align-items:center;gap:.32rem;font-size:.74rem;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.dot{width:.5rem;height:.5rem;border-radius:50%;flex:none;display:inline-block}
+.chip .dot{margin-right:.4rem;vertical-align:.05em}
+/* 暗色沒有陰影，卡片邊緣補一圈很淡的線，才分得出層次 */
+html[data-mode=dark][data-style=card] :is(.item,.hero,.card,.memo,.mrow,.note,.cmp,.search input,.chip,.asof,.btn:not(.primary),.icon-btn,.seg button:not([aria-pressed="true"]),.sw button){box-shadow:inset 0 0 0 .0625rem rgba(255,255,255,.06)}
+html.wide[data-mode=dark][data-style=card] .item.sel{box-shadow:inset 0 0 0 .14rem var(--pri-mid)}
+html[data-mode=dark][data-style=card] .sw button[aria-pressed="true"]{box-shadow:inset 0 0 0 .14rem var(--pri-mid)}
+/* 搜尋框取得焦點時的外圈 */
+.search input:focus{box-shadow:0 0 0 .22rem var(--pri-soft)}
+html[data-style=paper] .search input:focus,html[data-style=minimal] .search input:focus{box-shadow:0 0 0 .22rem var(--pri-soft)}
+/* 鍵盤操作時的焦點框 */
+:is(button,select,input,textarea,a):focus-visible{outline:.14rem solid var(--pri-mid);outline-offset:.12rem}
+.search input:focus-visible,.note:focus-visible{outline:none}
+/* 下拉選單與勾選框：不用系統預設外觀 */
+.tools select{appearance:none;-webkit-appearance:none;padding:0 1.7rem 0 .75rem;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888f99' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right .5rem center;background-size:.9rem}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;width:1.1rem;height:1.1rem;margin:0;border-radius:.32rem;flex:none;
+  border:.1rem solid var(--sub);background:transparent;position:relative;cursor:pointer}
+input[type=checkbox]:checked{background:var(--pri);border-color:var(--pri)}
+input[type=checkbox]:checked::after{content:"";position:absolute;left:.3rem;top:.08rem;width:.28rem;height:.55rem;
+  border:solid var(--pri-ink);border-width:0 .14rem .14rem 0;transform:rotate(45deg)}
+.tools label{padding:0 .75rem 0 .6rem;border-radius:.65rem;background:var(--surface2);gap:.45rem;cursor:pointer}
+.tools label:has(input:checked){background:var(--pri-soft);color:var(--pri)}
+html[data-style=minimal] .tools label,html[data-style=paper] .tools label{background:none;box-shadow:inset 0 0 0 .0625rem var(--line)}
+html[data-style=paper] .tools label{border-radius:.6rem}
+html[data-style=minimal] .tools label:has(input:checked),html[data-style=paper] .tools label:has(input:checked){background:var(--pri-soft);box-shadow:inset 0 0 0 .0625rem var(--pri-mid)}
+/* 明細頁最上面的提醒 */
+.callout{display:flex;gap:.6rem;align-items:flex-start;background:var(--warn-soft);color:var(--warn);border-radius:1.1rem;
+  padding:.8rem 1rem;margin-bottom:.7rem;font-size:.92rem;line-height:1.55}
+.callout svg{width:1.2rem;height:1.2rem;margin-top:.12rem}
+.callout b{font-weight:700}
+/* 開啟整頁時的進場 */
+@keyframes sheet-in{from{opacity:0;transform:translateY(.6rem)}}
+dialog:modal .sheet{animation:sheet-in .18s ease-out}
+@media (prefers-reduced-motion: reduce){dialog:modal .sheet{animation:none}}
 /* ---------- 進階功能 ---------- */
 .item .code{display:inline-flex;align-items:center;gap:.35rem}
 .item .code svg{width:.85rem;height:.85rem;opacity:.55;stroke-width:2}
@@ -244,9 +288,9 @@ html.wide .fab{right:auto;left:calc(42% - 3.6rem)}
   background:var(--surface);border-radius:1.1rem;padding:.8rem 1rem;margin-top:.5rem;box-shadow:var(--shadow)}
 .mrow .name{font-size:.95rem}
 .mrow .hint,.cands .hint,.cmp .hint{grid-column:1/-1;font-size:.78rem;color:var(--sub)}
-.mrow.pend{background:var(--blue-soft)}
-.mrow.pend .code{background:none;color:var(--blue);padding-left:0}
-.mrow.pend .name{color:var(--blue)}
+.mrow.pend{background:var(--warn-soft)}
+.mrow.pend .code{background:none;color:var(--warn);padding-left:0}
+.mrow.pend .name{color:var(--warn);font-weight:600}
 .cands{grid-column:1/-1;display:flex;flex-direction:column;gap:.4rem;margin-top:.2rem}
 .cand{border:0;border-radius:.7rem;background:var(--surface);color:var(--ink);padding:.5rem .7rem;font-size:.85rem;line-height:1.45;text-align:left;display:grid;grid-template-columns:1fr auto;gap:.1rem .6rem;width:100%}
 .cand i{font-style:normal;color:var(--sub);font-size:.8rem;font-variant-numeric:tabular-nums}
@@ -416,7 +460,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='24';
+const APP_VER='25';
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
@@ -463,6 +507,9 @@ const CATS=[
   ['第八部','品質支付服務',''],
   ['第九部','護理人員投入為主之診療項目',''],
 ];
+/* 各大類的代表色（莫蘭迪色，亮暗共用），清單、分類按鈕、明細一致 */
+const CATCOLOR={'西醫':'#7f95aa','牙醫':'#7fa39a','中醫':'#b98f7a','居家照護':'#bba468','論病例計酬':'#a08fb0','品質支付服務':'#8fa37f'};
+const dotOf=part=>`<i class="dot" style="background:${CATCOLOR[part]||'#9a9a9a'}"></i>`;
 function catOf(chap){
   if(!chap)return ['',''];
   for(const [k,g,c] of CATS)if(chap.startsWith(k))return [g,c];
@@ -487,7 +534,7 @@ function build(db){
   const parts=[...new Set(items.map(x=>x.part).filter(Boolean))].sort((a,b)=>{const i=order.indexOf(a),j=order.indexOf(b);return (i<0?99:i)-(j<0?99:j)||a.localeCompare(b)});
   const chips=[['','全部'],['★','收藏'],['◷','最近'],...parts.map(p=>[p,p])];
   if(items.some(x=>!x.chap))chips.push(['-','其他']);
-  $('chips').innerHTML=chips.map(([v,t])=>`<button class="chip" type="button" data-part="${esc(v)}" aria-pressed="${v===st.part}">${esc(t)}</button>`).join('');
+  $('chips').innerHTML=chips.map(([v,t])=>`<button class="chip" type="button" data-part="${esc(v)}" aria-pressed="${v===st.part}">${v&&!'★◷'.includes(v)?dotOf(v==='-'?'':v):''}${esc(t)}</button>`).join('');
   $('asofText').textContent='資料 '+fmtDate(db.meta.fetchedAt);
   run();
 }
@@ -571,7 +618,7 @@ function card(x,toks){
       }
     }
     return `<button class="item${String(x.i)===$('dlg').dataset.i&&isWide()?' sel':''}" type="button" data-i="${x.i}">
-      <span class="code" data-copy="${esc(x.code)}" title="點一下複製代碼">${hl(x.code,toks)}${COPY}</span>
+      <span class="top"><span class="code" data-copy="${esc(x.code)}" title="點一下複製代碼">${hl(x.code,toks)}${COPY}</span><span class="cat">${dotOf(x.part)}${esc(x.cat||x.part||'其他')}</span></span>
       <span class="pts">${x.pts.toLocaleString()}<small>點</small></span>
       <span class="name">${hl(x.name,toks)}</span>
       ${x.en?`<span class="en">${hl(x.en,toks)}</span>`:''}
@@ -648,7 +695,10 @@ function openItem(i,opt){
   /* 相鄰項目：資料順序上前後各 3 筆中，代碼前三碼相同、章節相同的 */
   const near=[];
   for(let k=i-3;k<=i+3;k++){const o=items[k];if(o&&k!==i&&o.code!==x.code&&o.chap===x.chap&&o.code.slice(0,3)===x.code.slice(0,3))near.push(o)}
-  $('dBody').innerHTML=`
+  const WARN='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 3 19h18z"/><path d="M12 10v4M12 16.500h.01"/></svg>';
+  const callout=(x.future?`<div class="callout">${WARN}<span><b>尚未生效。</b>${esc(x.start)} 起才適用${others.length?'，目前適用的是下方「同代碼的其他生效期間」':''}。</span></div>`:'')+
+    (x.ending?`<div class="callout">${WARN}<span><b>有停止日期。</b>這一段給付到 ${esc(x.end)} 為止${others.length?'，之後請看下方「同代碼的其他生效期間」':''}。</span></div>`:'');
+  $('dBody').innerHTML=`${callout}
     <div class="hero">
       <div class="lbl">支付點數</div>
       <div class="big">${x.pts.toLocaleString()}<small>點</small></div>
@@ -656,8 +706,8 @@ function openItem(i,opt){
       ${x.en?`<div class="en">${esc(x.en)}</div>`:''}
     </div>
     <dl class="card">
-      <div class="row"><dt>支付價生效起迄</dt><dd>${esc(x.range)}${x.future?' <span class="tag warn">尚未生效</span>':''}</dd></div>
-      <div class="row"><dt>分類</dt><dd>${x.part?esc(x.part+(x.cat?'・'+x.cat:'')):'其他'}</dd></div>
+      <div class="row"><dt>支付價生效起迄</dt><dd>${esc(x.range)}</dd></div>
+      <div class="row"><dt>分類</dt><dd>${dotOf(x.part)} ${x.part?esc(x.part+(x.cat?'・'+x.cat:'')):'其他'}</dd></div>
       <div class="row"><dt>所屬章節</dt><dd>${x.chap?esc(x.chap):'健保署資料未列'}</dd></div>
     </dl>
     ${others.length?`<div class="sec">同代碼的其他生效期間</div><div class="memo">${others.map(o=>esc(o.range)+'　'+o.pts.toLocaleString()+' 點\n'+esc(o.name)).join('\n\n')}</div>`:''}
