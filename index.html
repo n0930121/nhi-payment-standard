@@ -471,7 +471,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='28';
+const APP_VER='29';
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
@@ -984,6 +984,8 @@ function showAbout(){
     </div>
     <p>這不是健保署官方 APP。資料是某一天抓下來的副本，支付標準調整後要等資料更新才會反映，申報請以健保署公告為準。</p>
     <div class="sec">安裝到手機</div>
+    <div class="callout" id="instState" style="${standalone||deferred?'background:var(--pri-soft);color:var(--ink)':''}">${standalone?'目前是從已安裝的 APP 開啟，不用再安裝。':deferred?'這個瀏覽器可以安裝，按下面的按鈕就會跳出安裝視窗。':'這個瀏覽器目前沒有提供安裝視窗。常見原因：主畫面上已經裝過這個 APP（選單裡會變成「開啟」）、網頁是從別的 APP 裡打開的、或瀏覽器不支援。請照下面的選單方式操作。'}</div>
+    ${!standalone&&deferred?'<div class="actions" style="padding:.7rem 0 .6rem;border:0"><button class="btn primary" type="button" id="instNow">安裝到主畫面</button></div>':''}
     <div class="memo">Android（Chrome）：右上角選單 →「加到主畫面」或「安裝應用程式」。
 Android（Samsung Internet）：下方選單 →「新增頁面至」→「主畫面」。
 iPhone（Safari）：下方分享鈕 →「加入主畫面」。
@@ -999,10 +1001,11 @@ iPhone（Safari）：下方分享鈕 →「加入主畫面」。
     <div class="memo">收藏、註記和最近查看只存在這台裝置。換手機或想在另一台裝置用同一份收藏時，先在這裡備份，再到另一台按還原。還原是合併，不會刪掉原有的收藏。</div>
     <div class="actions" style="padding:.7rem 0 0;border:0"><button class="btn" type="button" id="bkOut">備份收藏</button><button class="btn" type="button" id="bkIn">還原備份</button></div>
     <div class="actions" style="padding:.7rem 0 .5rem;border:0"><button class="btn" type="button" id="chk">檢查資料更新</button></div>
-    <p class="diag">畫面資訊：版面 ${d.clientWidth}×${window.innerHeight}，螢幕 ${screen.width}×${screen.height}，外框 ${window.outerWidth}，倍率 ${window.devicePixelRatio}，字級 ${getComputedStyle(d).fontSize}，${window.matchMedia('(display-mode: standalone)').matches?'已安裝模式':'瀏覽器模式'}</p>
+    <p class="diag">畫面資訊：版面 ${d.clientWidth}×${window.innerHeight}，螢幕 ${screen.width}×${screen.height}，外框 ${window.outerWidth}，倍率 ${window.devicePixelRatio}，字級 ${getComputedStyle(d).fontSize}，${window.matchMedia('(display-mode: standalone)').matches?'已安裝模式':'瀏覽器模式'}，安裝視窗 ${deferred?'可用':'無'}</p>
     <p class="diag">${esc(navigator.userAgent)}</p>`;
   openPage($('about'));
   $('chk').onclick=()=>checkUpdate(true);
+  if($('instNow'))$('instNow').onclick=doInstall;
   $('bkOut').onclick=backupOut;$('bkIn').onclick=()=>{toast('請選擇備份檔（NHI-backup-日期.json）');backupIn()};
 }
 
@@ -1093,7 +1096,7 @@ function installHelp(){
     <p>如果主畫面上已經有這個 APP，就不用再安裝。</p>`;
   openPage($('about'));
 }
-$('installBtn').addEventListener('click',async()=>{
+async function doInstall(){
   const ev=deferred;deferred=null;
   if(!ev){installHelp();return}
   let settled=false;
@@ -1105,7 +1108,8 @@ $('installBtn').addEventListener('click',async()=>{
     if(c&&c.outcome==='accepted'){$('install').hidden=true;toast('安裝中，完成後會出現在主畫面')}
     else toast('已取消安裝');
   }catch(e){settled=true;clearTimeout(t);installHelp()}
-});
+}
+$('installBtn').addEventListener('click',doInstall);
 $('installX').addEventListener('click',()=>{$('install').hidden=true;store.set('nhi.noInstall',true)});
 window.addEventListener('appinstalled',()=>{$('install').hidden=true});
 
