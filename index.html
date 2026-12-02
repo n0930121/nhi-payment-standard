@@ -162,6 +162,7 @@ dl{margin:0}
 .btn.primary{background:var(--pri);color:var(--pri-ink);font-weight:600}
 .btn.on svg{fill:currentColor}
 /* ---------- 版面風格：極簡 ---------- */
+html[data-style=minimal] #home .list{margin-bottom:.6rem}
 html[data-style=minimal] .list{gap:0;background:var(--surface);border-radius:1.25rem;overflow:hidden}
 html[data-style=minimal] .item{border-radius:0;box-shadow:none;background:transparent;padding:1rem 1.1rem;border-bottom:.0625rem solid var(--line)}
 html[data-style=minimal] .item:last-child{border-bottom:0}
@@ -208,6 +209,15 @@ html[data-style=paper] .total{border-radius:.9rem}
 .sw i{width:2.3rem;height:2.3rem;border-radius:50%;display:block}
 .sw button[aria-pressed="true"]{color:var(--ink);font-weight:600;box-shadow:inset 0 0 0 .14rem var(--pri-mid)}
 /* ---------- 進階功能 ---------- */
+.item .code{display:inline-flex;align-items:center;gap:.35rem}
+.item .code svg{width:.85rem;height:.85rem;opacity:.55;stroke-width:2}
+.sec-row{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin:1.1rem .3rem .45rem}
+.sec-row .sec{margin:0}
+.sec-row .tbtn{height:1.9rem;font-size:.8rem}
+#home .list{margin-bottom:.2rem}
+.fab{position:fixed;right:1rem;bottom:calc(env(safe-area-inset-bottom) + 1.2rem);width:3rem;height:3rem;border-radius:50%;border:0;
+  background:var(--pri);color:var(--pri-ink);box-shadow:0 .25rem .8rem rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;z-index:4}
+html.wide .fab{right:auto;left:calc(42% - 3.6rem)}
 .tbtn{height:2.1rem;border-radius:.65rem;border:0;background:var(--surface2);padding:0 .75rem;font-size:.85rem;white-space:nowrap}
 .clink{font:inherit;color:var(--pri);background:var(--pri-soft);border:0;border-radius:.4rem;padding:0 .3rem;margin:0 .05rem}
 .note{display:block;width:100%;min-height:4.6rem;border:.09rem solid transparent;border-radius:1.25rem;background:var(--surface);color:var(--ink);
@@ -286,6 +296,7 @@ html.wide .item.sel{box-shadow:inset 0 0 0 .14rem var(--pri-mid)}
       <button type="button" id="installX" class="x" aria-label="不再顯示安裝提示"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </span>
   </div>
+  <div id="home" hidden></div>
   <div class="list" id="list"></div>
   <div class="empty" id="empty" hidden></div>
   <div class="more" id="more"></div>
@@ -350,6 +361,8 @@ html.wide .item.sel{box-shadow:inset 0 0 0 .14rem var(--pri-mid)}
   <div class="sheet-body about" id="aBody"></div>
 </div></dialog>
 
+<button class="fab" id="topBtn" type="button" aria-label="回到最上面" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -362,7 +375,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='16';
+const APP_VER='17';
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
@@ -453,9 +466,9 @@ function run(keep){
   if(!out.length){em.hidden=false;em.textContent=st.part==='◷'&&!toks.length?'還沒有查看紀錄。點開過的項目會出現在這裡。':st.part==='★'&&!toks.length?'還沒有收藏。打開項目後按「收藏」就會出現在這裡。':'找不到符合的項目，試試較短的關鍵字，或勾選「也搜尋備註」。'}
   else em.hidden=true;
   $('expBtn').hidden=!(st.part==='★'&&out.length);
-  run.toks=toks;more();
+  run.toks=toks;renderHome(toks);more();
   window.scrollTo(0,0);
-  if(isWide()&&!keep){if(out.length)openItem(out[0].i);else clearDetail()}
+  if(isWide()&&!keep){const f=homeFirst||out[0];if(f)openItem(f.i);else clearDetail()}
 }
 
 function hl(text,toks){
@@ -472,10 +485,8 @@ function hl(text,toks){
   return h+(on?'<mark>'+esc(buf)+'</mark>':esc(buf));
 }
 
-function more(){
-  if(shown>=result.length)return;
-  const toks=run.toks||[];
-  const html=result.slice(shown,shown+PAGE).map(x=>{
+const COPY='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
+function card(x,toks){
     const tags=[];
     if(favs.has(x.code))tags.push('<span class="tag">★ 收藏</span>');
     if(x.future)tags.push(`<span class="tag warn">${esc(x.start)} 起生效</span>`);
@@ -493,7 +504,7 @@ function more(){
       }
     }
     return `<button class="item${String(x.i)===$('dlg').dataset.i&&isWide()?' sel':''}" type="button" data-i="${x.i}">
-      <span class="code">${hl(x.code,toks)}</span>
+      <span class="code" data-copy="${esc(x.code)}" title="點一下複製代碼">${hl(x.code,toks)}${COPY}</span>
       <span class="pts">${x.pts.toLocaleString()}<small>點</small></span>
       <span class="name">${hl(x.name,toks)}</span>
       ${x.en?`<span class="en">${hl(x.en,toks)}</span>`:''}
@@ -501,7 +512,24 @@ function more(){
       ${favs.has(x.code)&&notes[x.code]?`<span class="snip">註記：${hl(notes[x.code].replace(/\s+/g,' ').slice(0,80),toks)}</span>`:''}
       ${tags.length?`<span class="meta">${tags.join('')}</span>`:''}
     </button>`;
-  }).join('');
+}
+/* 沒輸入關鍵字、篩選在「全部」時，先顯示最近查看與收藏 */
+let homeFirst=null;
+function renderHome(toks){
+  const h=$('home');homeFirst=null;
+  if(toks.length||st.part!==''){h.hidden=true;h.innerHTML='';return}
+  const rec=recents.map(c=>pick(c)).filter(Boolean),fav=[...favs].reverse().map(c=>pick(c)).filter(Boolean);
+  let html='';
+  if(rec.length)html+=`<div class="sec-row"><span class="sec">最近查看</span>${rec.length>4?`<button class="tbtn" type="button" data-goto="◷">全部 ${rec.length} 筆</button>`:''}</div><div class="list">${rec.slice(0,4).map(x=>card(x,[])).join('')}</div>`;
+  if(fav.length)html+=`<div class="sec-row"><span class="sec">我的收藏</span>${fav.length>6?`<button class="tbtn" type="button" data-goto="★">全部 ${fav.length} 筆</button>`:''}</div><div class="list">${fav.slice(0,6).map(x=>card(x,[])).join('')}</div>`;
+  if(!html)html='<div class="memo" style="margin-bottom:.6rem">輸入代碼或名稱開始查詢。\n點開過的項目和你收藏的項目，之後會顯示在這裡。</div>';
+  html+='<div class="sec-row"><span class="sec">全部項目</span></div>';
+  h.innerHTML=html;h.hidden=false;homeFirst=rec[0]||fav[0]||null;
+}
+function more(){
+  if(shown>=result.length)return;
+  const toks=run.toks||[];
+  const html=result.slice(shown,shown+PAGE).map(x=>card(x,toks)).join('');
   $('list').insertAdjacentHTML('beforeend',html);
   shown+=PAGE;
 }
@@ -550,6 +578,9 @@ function openItem(i,opt){
   $('dCode').textContent=x.code;
   const others=items.filter(o=>o.code===x.code&&o.i!==x.i);
   const fav=favs.has(x.code);
+  /* 相鄰項目：資料順序上前後各 3 筆中，代碼前三碼相同、章節相同的 */
+  const near=[];
+  for(let k=i-3;k<=i+3;k++){const o=items[k];if(o&&k!==i&&o.code!==x.code&&o.chap===x.chap&&o.code.slice(0,3)===x.code.slice(0,3))near.push(o)}
   $('dBody').innerHTML=`
     <div class="hero">
       <div class="lbl">支付點數</div>
@@ -563,6 +594,9 @@ function openItem(i,opt){
     </dl>
     ${others.length?`<div class="sec">同代碼的其他生效期間</div><div class="memo">${others.map(o=>esc(o.range)+'　'+o.pts.toLocaleString()+' 點\n'+esc(o.name)).join('\n\n')}</div>`:''}
     ${x.memo?`<div class="sec">備註</div><div class="memo">${linkify(x.memo,x.code.toUpperCase())}</div>`:''}
+    ${near.length?`<div class="sec">相鄰項目</div>${near.map(o=>`<button class="mrow" type="button" data-near="${o.i}">
+        <span class="code">${esc(o.code)}</span><span class="pts">${o.pts.toLocaleString()}<small>點</small></span>
+        <span class="name">${esc(o.name)}</span></button>`).join('')}`:''}
     ${fav?`<div class="sec">我的註記</div><textarea class="note" id="dNote" maxlength="500" placeholder="寫給自己看的備忘，只存在這支手機">${esc(notes[x.code]||'')}</textarea>`:''}`;
   $('dActions').innerHTML=`
     <button class="btn primary${fav?' on':''}" type="button" data-act="fav">${STAR}${fav?'已收藏':'收藏'}</button>
@@ -580,6 +614,8 @@ async function copyText(t){
 
 function refreshList(){const keep=window.scrollY;const n=shown;run(true);while(shown<n&&shown<result.length)more();window.scrollTo(0,keep);markSel($('dlg').dataset.i)}
 $('dBody').addEventListener('click',e=>{
+  const n=e.target.closest('[data-near]');
+  if(n){openItem(+n.dataset.near,{user:true,link:true});return}
   const b=e.target.closest('.clink');if(!b)return;
   const t=pick(b.dataset.code);if(t)openItem(t.i,{user:true,link:true});
 });
@@ -604,9 +640,10 @@ $('dActions').addEventListener('click',async e=>{
   }else if(b.dataset.act==='copy'){
     toast(await copyText(x.code)?'已複製 '+x.code:'無法複製，請手動選取');
   }else if(b.dataset.act==='share'){
-    const text=`${x.code}　${x.name}\n支付點數：${x.pts.toLocaleString()} 點\n生效起迄：${x.range}`+(x.memo?`\n備註：${x.memo}`:'');
-    if(navigator.share){try{await navigator.share({title:x.code,text})}catch(e){}}
-    else toast(await copyText(text)?'已複製內容':'無法複製');
+    const url=location.origin+location.pathname+'#c='+encodeURIComponent(x.code);
+    const text=`${x.code}　${x.name}\n支付點數：${x.pts.toLocaleString()} 點\n支付價生效起迄：${x.range}`+(x.memo?`\n備註：${x.memo}`:'');
+    if(navigator.share){try{await navigator.share({title:x.code,text,url})}catch(e){}}
+    else toast(await copyText(text+'\n'+url)?'已複製內容與連結':'無法複製');
   }
 });
 
@@ -710,6 +747,31 @@ $('look').addEventListener('click',e=>{
   syncLook();
 });
 
+/* ---------- 收藏備份與還原 ---------- */
+function backupOut(){
+  const data={type:'nhi-payment-standard-backup',version:1,exportedAt:new Date().toISOString(),favs:[...favs],notes,recents};
+  saveBlob(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}),'NHI-backup-'+stamp()+'.json');
+  toast('已備份 '+favs.size+' 筆收藏');
+}
+function backupApply(text){
+  let d;try{d=JSON.parse(text)}catch(e){toast('這不是備份檔');return false}
+  if(!d||d.type!=='nhi-payment-standard-backup'||!Array.isArray(d.favs)){toast('這不是支付標準的備份檔');return false}
+  const before=favs.size;
+  d.favs.forEach(c=>{if(typeof c==='string'&&c.length<=20)favs.add(c)});
+  if(d.notes&&typeof d.notes==='object')for(const k of Object.keys(d.notes)){const v=d.notes[k];if(typeof v==='string'&&v.trim()&&k.length<=20)notes[k]=v.slice(0,500)}
+  if(Array.isArray(d.recents))recents=[...recents,...d.recents.filter(c=>typeof c==='string'&&!recents.includes(c))].slice(0,20);
+  store.set('nhi.favs',[...favs]);store.set('nhi.notes',notes);store.set('nhi.recent',recents);
+  refreshList();
+  toast('已還原，新增 '+(favs.size-before)+' 筆收藏（共 '+favs.size+' 筆）');return true;
+}
+function backupIn(){
+  const f=document.createElement('input');f.type='file';f.accept='.json,application/json';
+  f.onchange=()=>{const file=f.files&&f.files[0];if(!file)return;
+    if(file.size>2e6){toast('檔案太大，不是備份檔');return}
+    const r=new FileReader();r.onload=()=>backupApply(String(r.result));r.onerror=()=>toast('讀不到這個檔案');r.readAsText(file)};
+  f.click();
+}
+
 function showAbout(){
   const m=DB?DB.meta:{};
   const d=document.documentElement;
@@ -729,12 +791,18 @@ iPhone（Safari）：下方分享鈕 →「加入主畫面」。</div>
     <div class="sec">搜尋方式</div>
     <div class="memo">多個關鍵字用空白分隔，須同時符合；全形、半形、大小寫都可以。勾「也搜尋備註」會連備註內容一起找，沒輸入關鍵字時勾不勾都一樣。
 
+清單上點代碼旁的小圖示可以直接複製代碼；「分享」會附上連結，對方點開就到同一筆。
+
 備註裡出現的其他代碼可以直接點；「多筆查詢」可一次貼上多個代碼算合計；「最近」會記住最近看過的 20 筆；收藏的項目可以寫註記，在「收藏」頁可匯出 Excel。收藏、註記和最近查看都只存在這支手機。</div>
-    <div class="actions" style="padding:1rem 0 .5rem;border:0"><button class="btn" type="button" id="chk">檢查資料更新</button></div>
+    <div class="sec">收藏備份</div>
+    <div class="memo">收藏、註記和最近查看只存在這台裝置。換手機或想在另一台裝置用同一份收藏時，先在這裡備份，再到另一台按還原。還原是合併，不會刪掉原有的收藏。</div>
+    <div class="actions" style="padding:.7rem 0 0;border:0"><button class="btn" type="button" id="bkOut">備份收藏</button><button class="btn" type="button" id="bkIn">還原備份</button></div>
+    <div class="actions" style="padding:.7rem 0 .5rem;border:0"><button class="btn" type="button" id="chk">檢查資料更新</button></div>
     <p class="diag">畫面資訊：版面 ${d.clientWidth}×${window.innerHeight}，螢幕 ${screen.width}×${screen.height}，外框 ${window.outerWidth}，倍率 ${window.devicePixelRatio}，字級 ${getComputedStyle(d).fontSize}，${window.matchMedia('(display-mode: standalone)').matches?'已安裝模式':'瀏覽器模式'}</p>
     <p class="diag">${esc(navigator.userAgent)}</p>`;
   openPage($('about'));
   $('chk').onclick=()=>checkUpdate(true);
+  $('bkOut').onclick=backupOut;$('bkIn').onclick=backupIn;
 }
 
 /* ---------- 事件 ---------- */
@@ -754,7 +822,19 @@ $('chips').addEventListener('click',e=>{
 $('chap').addEventListener('change',e=>{st.chap=e.target.value;run()});
 $('sort').addEventListener('change',e=>{st.sort=e.target.value;run()});
 $('memo').addEventListener('change',e=>{st.memo=e.target.checked;run()});
-$('list').addEventListener('click',e=>{const b=e.target.closest('.item');if(b)openItem(+b.dataset.i,{user:true})});
+document.querySelector('main').addEventListener('click',async e=>{
+  const g=e.target.closest('[data-goto]');
+  if(g){const c=document.querySelector('.chip[data-part="'+g.dataset.goto+'"]');if(c)c.click();return}
+  const c=e.target.closest('.item [data-copy]');
+  if(c){toast(await copyText(c.dataset.copy)?'已複製 '+c.dataset.copy:'無法複製，請手動選取');return}
+  const b=e.target.closest('.item');if(b&&b.dataset.i)openItem(+b.dataset.i,{user:true});
+});
+/* 回到最上面 */
+window.addEventListener('scroll',()=>{$('topBtn').hidden=window.scrollY<700},{passive:true});
+$('topBtn').addEventListener('click',()=>{
+  const calm=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({top:0,behavior:calm?'auto':'smooth'});
+});
 $('asof').addEventListener('click',showAbout);
 $('lookBtn').addEventListener('click',showLook);
 document.querySelectorAll('dialog').forEach(d=>{
@@ -823,14 +903,24 @@ $('installX').addEventListener('click',()=>{$('install').hidden=true;store.set('
 window.addEventListener('appinstalled',()=>{$('install').hidden=true});
 
 /* ---------- 資料載入與更新 ---------- */
+/* 網址帶 #c=代碼 時，直接打開那一筆（別人分享的連結） */
+function openFromHash(){
+  const m=/[#&]c=([^&]+)/.exec(location.hash);if(!m||!DB)return;
+  let code='';try{code=decodeURIComponent(m[1])}catch(e){code=m[1]}
+  try{history.replaceState(history.state,'',location.pathname+location.search)}catch(e){}
+  const t=pick(code);
+  if(t)openItem(t.i,{user:true});else toast('找不到代碼 '+code.slice(0,12));
+}
+window.addEventListener('hashchange',openFromHash);
 async function loadData(){
   try{
     const r=await fetch('data.json');
     if(!r.ok)throw new Error('HTTP '+r.status);
     build(await r.json());
+    openFromHash();
   }catch(e){
     $('asofText').textContent='資料載入失敗';
-    $('empty').hidden=false;$('empty').textContent='資料載入失敗（'+e.mespri+'）。請連上網路後重新開啟。';
+    $('empty').hidden=false;$('empty').textContent='資料載入失敗（'+e.message+'）。請連上網路後重新開啟。';
     return;
   }
   checkUpdate(false);
@@ -843,6 +933,8 @@ async function checkUpdate(manual){
       if(tried!==v.app){
         try{sessionStorage.setItem('nhi.reload',v.app)}catch(e){}
         try{const reg=await navigator.serviceWorker.getRegistration();if(reg)await reg.update()}catch(e){}
+        /* 重新載入前記住正在看的那一筆 */
+        try{const cur=$('dlg').dataset.i;if($('dlg').open&&$('dlg').matches(':modal')&&cur!==''&&items[+cur])history.replaceState(null,'',location.pathname+'#c='+encodeURIComponent(items[+cur].code))}catch(e){}
         location.reload();return;
       }
     }
