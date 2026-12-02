@@ -414,7 +414,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='22';
+const APP_VER='23';
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
@@ -769,6 +769,13 @@ function parseMulti(text){
     return {code:tok,item:null,cands:c};
   });
 }
+/* 還沒確定的輸入：有多個符合就列出候選讓使用者點選，都沒有就標示查不到（清單與並排比較共用） */
+function openRow(e,n){
+  return e.cands.length?`<div class="mrow pend"><span class="code">${esc(e.code)}</span><span class="pts"></span>
+        <span class="name">符合 ${e.cands.length} 個代碼，請選一個：</span>
+        <span class="cands">${e.cands.slice(0,12).map(c=>{const t=pick(c);return `<button type="button" class="cand" data-n="${n}" data-code="${esc(c)}"><b>${esc(c)}</b><i>${t?t.pts.toLocaleString()+' 點':''}</i><span>${esc(t?t.name:'')}</span></button>`}).join('')}${e.cands.length>12?`<span class="hint">還有 ${e.cands.length-12} 個，請多打幾碼</span>`:''}</span>
+      </div>`:`<div class="mrow miss"><span class="code">${esc(e.code)}</span><span class="pts"></span><span class="name">查不到這個代碼</span></div>`;
+}
 function renderMulti(){
   multi=parseMulti($('mIn').value);store.set('nhi.multi',$('mIn').value);
   if(!multi.length){$('mOut').innerHTML='<div class="empty">貼上代碼後，這裡會列出每一筆的名稱、點數和合計。<br>代碼不用打完整，例如打 28016 就會找到 28016C。</div>';return}
@@ -783,7 +790,7 @@ function renderMulti(){
     if(e.refs.length)cross++;
   });
   const showMemo=store.get('nhi.multiMemo',true);
-  const view=store.get('nhi.multiView','list')==='table'&&found.length?'table':'list';
+  const view=store.get('nhi.multiView','list')==='table'?'table':'list';
   const head=`<div class="seg" style="margin-top:.7rem"><button type="button" data-mview="list" aria-pressed="${view==='list'}">清單</button><button type="button" data-mview="table" aria-pressed="${view==='table'}">並排比較</button></div>`;
   if(view==='table'){
     /* 並排比較：每一筆一欄，左邊欄位名稱固定不動，內容可左右滑。窄螢幕一次看一欄多一點，寬螢幕或橫放可看更多欄 */
@@ -795,12 +802,13 @@ function renderMulti(){
       ['留意',e=>e.refs.length?`<span class="tag warn">備註提到 ${e.refs.map(esc).join('、')}</span>`:'<span class="hint">—</span>'],
       ['備註',e=>e.item.memo?`<div class="cmemo">${esc(e.item.memo)}</div>`:'<span class="hint">沒有備註</span>'],
     ];
-    const rest=multi.filter(e=>!e.item);
+    /* 待選與查不到的放在表格上方，選完就會變成表格裡的一欄 */
+    const rest=multi.map((e,n)=>e.item?'':openRow(e,n)).join('');
     $('mOut').innerHTML=head+`<div class="total"><span>${found.length} 筆${pend?`，${pend} 筆待選`:''}${miss?`，${miss} 筆查不到`:''}</span><span><b>${total.toLocaleString()}</b><small>點</small></span></div>
+      ${rest}
       ${found.length>1?'<div class="hint" style="margin:.5rem .3rem 0">左右滑動可以看其他筆；手機橫放可以一次看更多欄。</div>':''}
-      <div class="cmp"><table style="--n:${found.length}"><thead><tr><th></th>${found.map(e=>`<td><button type="button" class="code" data-i="${e.item.i}">${esc(e.item.code)}</button></td>`).join('')}</tr></thead>
-      <tbody>${F.map(([n,fn])=>`<tr><th>${n}</th>${found.map(e=>`<td>${fn(e)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`+
-      (rest.length?`<div class="sec">尚未確定的代碼（切回「清單」可以處理）</div>`+rest.map(e=>`<div class="mrow ${e.cands.length?'pend':'miss'}"><span class="code">${esc(e.code)}</span><span class="pts"></span><span class="name">${e.cands.length?'符合 '+e.cands.length+' 個代碼，尚未選擇':'查不到這個代碼'}</span></div>`).join(''):'');
+      ${found.length?`<div class="cmp"><table style="--n:${found.length}"><thead><tr><th></th>${found.map(e=>`<td><button type="button" class="code" data-i="${e.item.i}">${esc(e.item.code)}</button></td>`).join('')}</tr></thead>
+      <tbody>${F.map(([n,fn])=>`<tr><th>${n}</th>${found.map(e=>`<td>${fn(e)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:''}`;
     return;
   }
   $('mOut').innerHTML=head+`<div class="tools" style="padding:.6rem .2rem 0"><label><input type="checkbox" id="mMemo"${showMemo?' checked':''}>顯示每一筆的備註</label></div>
@@ -813,10 +821,7 @@ function renderMulti(){
         ${e.also?`<span class="hint">代碼剛好是 ${esc(e.code)}。另有 ${e.also} 個代碼以 ${esc(e.code)} 開頭，要找那些請多打幾碼。</span>`:''}
         ${e.refs.length?`<span class="meta"><span class="tag warn">備註提到清單中的 ${e.refs.map(esc).join('、')}</span></span>`:''}
         ${(showMemo||e.refs.length)&&e.item.memo?`<span class="snip" style="white-space:pre-wrap">${esc(e.item.memo)}</span>`:showMemo?'<span class="hint">沒有備註</span>':''}
-      </button>`:e.cands.length?`<div class="mrow pend"><span class="code">${esc(e.code)}</span><span class="pts"></span>
-        <span class="name">符合 ${e.cands.length} 個代碼，請選一個：</span>
-        <span class="cands">${e.cands.slice(0,12).map(c=>{const t=pick(c);return `<button type="button" class="cand" data-n="${n}" data-code="${esc(c)}"><b>${esc(c)}</b><i>${t?t.pts.toLocaleString()+' 點':''}</i><span>${esc(t?t.name:'')}</span></button>`}).join('')}${e.cands.length>12?`<span class="hint">還有 ${e.cands.length-12} 個，請多打幾碼</span>`:''}</span>
-      </div>`:`<div class="mrow miss"><span class="code">${esc(e.code)}</span><span class="pts"></span><span class="name">查不到這個代碼</span></div>`).join('');
+      </button>`:openRow(e,n)).join('');
 }
 /* 從候選中選一個：把輸入框裡對應的那一段換成完整代碼 */
 function chooseCand(n,code){
