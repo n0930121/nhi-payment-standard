@@ -13,6 +13,12 @@
 - Android（Chrome）：開啟網址 → 右上角選單 →「加到主畫面」或「安裝應用程式」。
 - iPhone（Safari）：開啟網址 → 分享鈕 →「加入主畫面」。
 
-## 更新資料
+## 資料自動更新
 
-替換 `data.json` 與 `version.json`（`fetchedAt` 需不同），手機下次連網開啟時會自動換成新資料。
+- `.github/workflows/update-data.yml`：每月 2 日 05:23（台灣時間）自動執行，也可在 GitHub 的 Actions 頁手動按「Run workflow」。
+- `tools/update_data.py`：向健保署分頁重抓全部項目，通過檢查後覆寫 `data.json` 與 `version.json`。檢查沒過就不更新，舊資料維持原狀。
+- 手機端開啟時比對 `version.json`，資料較新就自動下載並顯示「資料已更新」。
+
+## 改版時要一起改的三個版本號
+
+`index.html` 的 `APP_VER`、`version.json` 的 `app`、`sw.js` 的 `nhi-shell-vN`。

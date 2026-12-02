@@ -149,6 +149,24 @@ dl{margin:0}
   display:flex;align-items:center;justify-content:center;gap:.35rem}
 .btn.primary{background:var(--pri);color:var(--pri-ink);font-weight:600}
 .btn.on svg{fill:currentColor}
+/* ---------- 進階功能 ---------- */
+.tbtn{height:2.1rem;border-radius:.65rem;border:0;background:var(--surface2);padding:0 .75rem;font-size:.85rem;white-space:nowrap}
+.clink{font:inherit;color:var(--pri);background:var(--pri-soft);border:0;border-radius:.4rem;padding:0 .3rem;margin:0 .05rem}
+.note{display:block;width:100%;min-height:4.6rem;border:.09rem solid transparent;border-radius:1.25rem;background:var(--surface);color:var(--ink);
+  padding:.9rem 1.15rem;font:inherit;font-size:.97rem;line-height:1.65;resize:vertical;outline:none;box-shadow:var(--shadow)}
+.note:focus{border-color:var(--pri-mid)}
+.note::placeholder{color:var(--sub);opacity:.75}
+.mrow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.3rem .75rem;text-align:left;width:100%;border:0;
+  background:var(--surface);border-radius:1.1rem;padding:.8rem 1rem;margin-top:.5rem;box-shadow:var(--shadow)}
+.mrow .name{font-size:.95rem}
+.mrow .calc{grid-column:1/-1;font-size:.8rem;color:var(--sub);font-variant-numeric:tabular-nums}
+.mrow.miss{background:var(--rose-soft)}
+.mrow.miss .code{background:none;color:var(--rose);padding-left:0}
+.mrow.miss .name{color:var(--rose)}
+.total{display:flex;justify-content:space-between;align-items:baseline;background:var(--pri-soft);color:var(--pri);border-radius:1.1rem;
+  padding:.9rem 1rem;margin-top:.7rem;font-size:.95rem}
+.total b{font-size:1.6rem;font-variant-numeric:tabular-nums}
+.total small{font-size:.8rem;margin-left:.2rem}
 /* ---------- 寬螢幕（摺疊機展開、平板、電腦）：左清單、右明細 ---------- */
 html.wide header .wrap,html.wide main.wrap{max-width:none}
 html.wide main.wrap{margin:0;width:42%;padding-right:.4rem}
@@ -196,6 +214,8 @@ html.wide .item.sel{box-shadow:inset 0 0 0 .14rem var(--pri-mid)}
         <option value="asc">點數低→高</option>
       </select>
       <label><input type="checkbox" id="memo">也搜尋備註</label>
+      <button class="tbtn" type="button" id="multiBtn">多筆查詢</button>
+      <button class="tbtn" type="button" id="expBtn" hidden>匯出</button>
       <span class="count" id="count"></span>
     </div>
   </div>
@@ -219,9 +239,29 @@ html.wide .item.sel{box-shadow:inset 0 0 0 .14rem var(--pri-mid)}
     <button class="icon-btn" type="button" data-close aria-label="返回">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
     <span class="code" id="dCode"></span>
+    <span class="grow"></span>
+    <button class="tbtn" type="button" id="dPrev" hidden></button>
   </div>
   <div class="sheet-body" id="dBody"></div>
   <div class="actions" id="dActions"></div>
+</div></dialog>
+
+<dialog id="multi" aria-labelledby="mTitle"><div class="sheet">
+  <div class="sheet-head">
+    <button class="icon-btn" type="button" data-close aria-label="返回">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <strong id="mTitle">多筆查詢</strong>
+  </div>
+  <div class="sheet-body">
+    <textarea class="note" id="mIn" rows="4" autocapitalize="characters" autocomplete="off" spellcheck="false"
+      placeholder="貼上多個代碼，用空白、逗號或換行分隔。&#10;要算數量可寫成「代碼*數量」，例如 28016C*2"></textarea>
+    <div id="mOut"></div>
+  </div>
+  <div class="actions">
+    <button class="btn" type="button" id="mClear">清除</button>
+    <button class="btn" type="button" id="mCopy">複製結果</button>
+    <button class="btn primary" type="button" id="mXlsx">匯出 Excel</button>
+  </div>
 </div></dialog>
 
 <dialog id="about" aria-labelledby="aTitle"><div class="sheet">
@@ -245,10 +285,20 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='12';
+const APP_VER='13';
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
+let notes=store.get('nhi.notes',{});          /* 收藏的個人註記：{代碼:文字} */
+let recents=store.get('nhi.recent',[]);        /* 最近查看的代碼，新的在前，最多 20 筆 */
+let codeMap=new Map();                         /* 代碼 → 該代碼的所有期間 */
+const detailStack=[];                          /* 從備註連結跳轉時，記住上一筆 */
+/* 同代碼有多段期間時，取目前有效的那一段 */
+function pick(code){
+  const l=codeMap.get(String(code).toUpperCase());if(!l)return null;
+  return l.find(x=>!x.future)||l[0];
+}
+function addRecent(code){recents=[code,...recents.filter(c=>c!==code)].slice(0,20);store.set('nhi.recent',recents)}
 const st={q:'',part:'',chap:'',sort:'',memo:false};
 
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2200)}
@@ -273,9 +323,10 @@ function build(db){
     it.ending=it.end&&!it.end.startsWith('999');
     return it;
   });
+  codeMap=new Map();items.forEach(x=>{const k=x.code.toUpperCase();if(!codeMap.has(k))codeMap.set(k,[]);codeMap.get(k).push(x)});
   const ZH='一二三四五六七八九十';
   const parts=[...new Set(db.chaps.map(c=>c.slice(0,3)))].sort((a,b)=>ZH.indexOf(a[1])-ZH.indexOf(b[1]));
-  const chips=[['','全部'],['★','收藏'],...parts.map(p=>[p,p])];
+  const chips=[['','全部'],['★','收藏'],['◷','最近'],...parts.map(p=>[p,p])];
   if(items.some(x=>!x.chap))chips.push(['-','其他']);
   $('chips').innerHTML=chips.map(([v,t])=>`<button class="chip" type="button" data-part="${esc(v)}" aria-pressed="${v===st.part}">${esc(t)}</button>`).join('');
   $('asofText').textContent='資料 '+fmtDate(db.meta.fetchedAt);
@@ -284,7 +335,7 @@ function build(db){
 
 function fillChap(){
   const sel=$('chap');
-  if(!st.part||st.part==='★'||st.part==='-'){sel.hidden=true;st.chap='';return}
+  if(!st.part||st.part==='★'||st.part==='◷'||st.part==='-'){sel.hidden=true;st.chap='';return}
   const zn=t=>{if(!t)return 0;const Z='一二三四五六七八九';if(t==='十')return 10;if(t[0]==='十')return 10+Z.indexOf(t[1])+1;
     if(t[1]==='十')return (Z.indexOf(t[0])+1)*10+(t[2]?Z.indexOf(t[2])+1:0);return Z.indexOf(t[0])+1};
   const key=c=>{const m=/部第(.+?)章(?:第(.+?)節)?/.exec(c)||[];return zn(m[1])*100+zn(m[2])};
@@ -298,6 +349,7 @@ function run(keep){
   const toks=norm(st.q).split(/[\s|]+/).filter(Boolean);
   let out=items;
   if(st.part==='★')out=out.filter(x=>favs.has(x.code));
+  else if(st.part==='◷')out=recents.map(c=>pick(c)).filter(Boolean);
   else if(st.part==='-')out=out.filter(x=>!x.chap);
   else if(st.part)out=out.filter(x=>x.part===st.part);
   if(st.chap)out=out.filter(x=>x.chap===st.chap);
@@ -306,13 +358,14 @@ function run(keep){
       for(const t of toks){
         if(x.hay.includes(t))continue;
         if(st.memo){if(x.nmemo===null)x.nmemo=norm(x.memo);if(x.nmemo.includes(t))continue}
+        if(notes[x.code]&&favs.has(x.code)&&norm(notes[x.code]).includes(t))continue;
         return false;
       }
       return true;
     });
   }
   if(st.sort){const k=st.sort==='asc'?1:-1;out=out.slice().sort((a,b)=>k*(a.pts-b.pts)||a.i-b.i)}
-  else if(toks.length){
+  else if(toks.length&&st.part!=='◷'){
     const t0=toks[0];
     const rank=x=>x.ncode===t0?0:x.ncode.startsWith(t0)?1:x.ncode.includes(t0)?2:3;
     out=out.map(x=>[rank(x),x]).sort((a,b)=>a[0]-b[0]||a[1].i-b[1].i).map(p=>p[1]);
@@ -320,8 +373,9 @@ function run(keep){
   result=out;shown=0;$('list').innerHTML='';
   $('count').textContent=out.length.toLocaleString()+' 筆';
   const em=$('empty');
-  if(!out.length){em.hidden=false;em.textContent=st.part==='★'&&!toks.length?'還沒有收藏。打開項目後按「收藏」就會出現在這裡。':'找不到符合的項目，試試較短的關鍵字，或勾選「也搜尋備註」。'}
+  if(!out.length){em.hidden=false;em.textContent=st.part==='◷'&&!toks.length?'還沒有查看紀錄。點開過的項目會出現在這裡。':st.part==='★'&&!toks.length?'還沒有收藏。打開項目後按「收藏」就會出現在這裡。':'找不到符合的項目，試試較短的關鍵字，或勾選「也搜尋備註」。'}
   else em.hidden=true;
+  $('expBtn').hidden=!(st.part==='★'&&out.length);
   run.toks=toks;more();
   window.scrollTo(0,0);
   if(isWide()&&!keep){if(out.length)openItem(out[0].i);else clearDetail()}
@@ -367,6 +421,7 @@ function more(){
       <span class="name">${hl(x.name,toks)}</span>
       ${x.en?`<span class="en">${hl(x.en,toks)}</span>`:''}
       ${snip?`<span class="snip">備註：${hl(snip,toks)}</span>`:''}
+      ${favs.has(x.code)&&notes[x.code]?`<span class="snip">註記：${hl(notes[x.code].replace(/\s+/g,' ').slice(0,80),toks)}</span>`:''}
       ${tags.length?`<span class="meta">${tags.join('')}</span>`:''}
     </button>`;
   }).join('');
@@ -376,11 +431,12 @@ function more(){
 
 /* ---------- 明細頁 ---------- */
 const isWide=()=>document.documentElement.classList.contains('wide');
+const modalStack=[];let ignorePop=0;
 function openPage(d){
   if(d.open)return;
   $('q').blur();
-  d.showModal();
-  try{history.pushState({dlg:1},'')}catch(e){}
+  d.showModal();modalStack.push(d);
+  try{history.pushState({dlg:modalStack.length},'')}catch(e){}
 }
 /* 明細：窄螢幕用整頁，寬螢幕固定顯示在右半邊 */
 function showDetail(){
@@ -398,8 +454,22 @@ function markSel(i){
   if(!isWide())return;
   const el=document.querySelector('.item[data-i="'+i+'"]');if(el)el.classList.add('sel');
 }
-function openItem(i){
+/* 備註裡出現的代碼變成可以點的連結 */
+function linkify(text,self){
+  return esc(text).replace(/[A-Za-z0-9]+/g,t=>{
+    const u=t.toUpperCase();
+    return u.length>=4&&u!==self&&/\d/.test(u)&&/[A-Z]/.test(u)&&codeMap.has(u)?`<button type="button" class="clink" data-code="${u}">${t}</button>`:t;
+  });
+}
+function openItem(i,opt){
+  opt=opt||{};
   const x=items[i];if(!x)return;
+  const cur=$('dlg').dataset.i;
+  if(opt.link&&cur!==''&&cur!=null&&+cur!==i)detailStack.push(+cur);
+  else if(!opt.keepStack)detailStack.length=0;
+  if(opt.user)addRecent(x.code);
+  const prev=detailStack.length?items[detailStack[detailStack.length-1]]:null;
+  $('dPrev').hidden=!prev;if(prev)$('dPrev').textContent='← '+prev.code;
   $('dCode').textContent=x.code;
   const others=items.filter(o=>o.code===x.code&&o.i!==x.i);
   const fav=favs.has(x.code);
@@ -415,7 +485,8 @@ function openItem(i){
       <div class="row"><dt>所屬章節</dt><dd>${x.chap?esc(x.chap):'健保署資料未列'}</dd></div>
     </dl>
     ${others.length?`<div class="sec">同代碼的其他生效期間</div><div class="memo">${others.map(o=>esc(o.range)+'　'+o.pts.toLocaleString()+' 點\n'+esc(o.name)).join('\n\n')}</div>`:''}
-    ${x.memo?`<div class="sec">備註</div><div class="memo">${esc(x.memo)}</div>`:''}`;
+    ${x.memo?`<div class="sec">備註</div><div class="memo">${linkify(x.memo,x.code.toUpperCase())}</div>`:''}
+    ${fav?`<div class="sec">我的註記</div><textarea class="note" id="dNote" maxlength="500" placeholder="寫給自己看的備忘，只存在這支手機">${esc(notes[x.code]||'')}</textarea>`:''}`;
   $('dActions').innerHTML=`
     <button class="btn primary${fav?' on':''}" type="button" data-act="fav">${STAR}${fav?'已收藏':'收藏'}</button>
     <button class="btn" type="button" data-act="copy">複製代碼</button>
@@ -430,13 +501,28 @@ async function copyText(t){
     document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return ok}catch(e){return false}
 }
 
+function refreshList(){const keep=window.scrollY;const n=shown;run(true);while(shown<n&&shown<result.length)more();window.scrollTo(0,keep);markSel($('dlg').dataset.i)}
+$('dBody').addEventListener('click',e=>{
+  const b=e.target.closest('.clink');if(!b)return;
+  const t=pick(b.dataset.code);if(t)openItem(t.i,{user:true,link:true});
+});
+$('dPrev').addEventListener('click',()=>{if(detailStack.length)openItem(detailStack.pop(),{keepStack:true})});
+let noteTimer;
+$('dBody').addEventListener('input',e=>{
+  if(e.target.id!=='dNote')return;
+  const x=items[+$('dlg').dataset.i];const v=e.target.value.trim();
+  if(v)notes[x.code]=v;else delete notes[x.code];
+  clearTimeout(noteTimer);noteTimer=setTimeout(()=>store.set('nhi.notes',notes),300);
+});
+$('dBody').addEventListener('change',e=>{if(e.target.id==='dNote'){store.set('nhi.notes',notes);refreshList()}});
+
 $('dActions').addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const x=items[+$('dlg').dataset.i];
   if(b.dataset.act==='fav'){
     favs.has(x.code)?favs.delete(x.code):favs.add(x.code);
-    store.set('nhi.favs',[...favs]);openItem(x.i);
-    const keep=window.scrollY;const n=shown;run(true);while(shown<n&&shown<result.length)more();window.scrollTo(0,keep);
+    store.set('nhi.favs',[...favs]);openItem(x.i,{keepStack:true});
+    refreshList();
     toast(favs.has(x.code)?'已加入收藏':'已取消收藏');
   }else if(b.dataset.act==='copy'){
     toast(await copyText(x.code)?'已複製 '+x.code:'無法複製，請手動選取');
@@ -445,6 +531,98 @@ $('dActions').addEventListener('click',async e=>{
     if(navigator.share){try{await navigator.share({title:x.code,text})}catch(e){}}
     else toast(await copyText(text)?'已複製內容':'無法複製');
   }
+});
+
+/* ---------- 匯出 Excel（不依賴外部程式庫的最小 .xlsx） ---------- */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+function zipStore(files){
+  const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  const u16=n=>[n&255,(n>>>8)&255],u32=n=>[n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255];
+  for(const f of files){
+    const name=enc.encode(f.name),data=enc.encode(f.text),crc=crc32(data);
+    const head=[0x50,0x4b,3,4,...u16(20),...u16(0x800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(data.length),...u32(data.length),...u16(name.length),...u16(0)];
+    parts.push(new Uint8Array(head),name,data);
+    cen.push(new Uint8Array([0x50,0x4b,1,2,...u16(20),...u16(20),...u16(0x800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(data.length),...u32(data.length),...u16(name.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),name);
+    off+=head.length+name.length+data.length;
+  }
+  const cs=cen.reduce((a,b)=>a+b.length,0);
+  const end=new Uint8Array([0x50,0x4b,5,6,...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(cs),...u32(off),...u16(0)]);
+  return new Blob([...parts,...cen,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function makeXlsx(sheetName,headers,rows,widths){
+  const x=v=>String(v==null?'':v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  const cell=v=>typeof v==='number'&&isFinite(v)?`<c><v>${v}</v></c>`:`<c t="inlineStr"><is><t xml:space="preserve">${x(v)}</t></is></c>`;
+  const body=[headers,...rows].map(r=>'<row>'+r.map(cell).join('')+'</row>').join('');
+  const cols='<cols>'+widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')+'</cols>';
+  const H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  return zipStore([
+    {name:'[Content_Types].xml',text:H+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'},
+    {name:'_rels/.rels',text:H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+    {name:'xl/workbook.xml',text:H+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="'+x(sheetName)+'" sheetId="1" r:id="rId1"/></sheets></workbook>'},
+    {name:'xl/_rels/workbook.xml.rels',text:H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'},
+    {name:'xl/worksheets/sheet1.xml',text:H+'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+cols+'<sheetData>'+body+'</sheetData></worksheet>'}
+  ]);
+}
+function saveBlob(blob,name){
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+}
+const stamp=()=>{const d=new Date();return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')};
+$('expBtn').addEventListener('click',()=>{
+  if(!result.length)return;
+  const rows=result.map(x=>[x.code,x.name,x.en,x.pts,x.range,x.chap,notes[x.code]||'',x.memo]);
+  saveBlob(makeXlsx('收藏',['代碼','名稱','英文名稱','支付點數','生效起迄','所屬章節','我的註記','備註'],rows,[12,48,36,10,24,22,30,60]),'NHI-favorites-'+stamp()+'.xlsx');
+  toast('已匯出 '+rows.length+' 筆');
+});
+
+/* ---------- 多筆查詢 ---------- */
+let multi=[];
+function parseMulti(text){
+  const out=[];
+  for(const tok of norm(text).toUpperCase().split(/[\s,、;]+/).filter(Boolean)){
+    const m=/^([A-Z0-9]+)(?:[*X×]([0-9]{1,4}))?$/.exec(tok);
+    if(!m){out.push({code:tok,qty:1,item:null});continue}
+    let code=m[1],qty=m[2]?+m[2]:1;
+    /* 沒寫 * 而代碼本身以 X 加數字結尾時（少見），優先當成完整代碼 */
+    if(m[2]&&!codeMap.has(code)&&codeMap.has(tok)){code=tok;qty=1}
+    out.push({code,qty:qty||1,item:pick(code)});
+  }
+  return out;
+}
+function renderMulti(){
+  multi=parseMulti($('mIn').value);store.set('nhi.multi',$('mIn').value);
+  if(!multi.length){$('mOut').innerHTML='<div class="empty">貼上代碼後，這裡會列出每一筆的名稱、點數和合計。</div>';return}
+  const found=multi.filter(e=>e.item),miss=multi.length-found.length;
+  const total=found.reduce((a,e)=>a+e.item.pts*e.qty,0);
+  $('mOut').innerHTML=`<div class="total"><span>${found.length} 筆${miss?`，${miss} 筆查不到`:''}</span><span><b>${total.toLocaleString()}</b><small>點</small></span></div>`+
+    multi.map(e=>e.item?`<button class="mrow" type="button" data-i="${e.item.i}">
+        <span class="code">${esc(e.item.code)}</span><span class="pts">${(e.item.pts*e.qty).toLocaleString()}<small>點</small></span>
+        <span class="name">${esc(e.item.name)}</span>
+        ${e.qty>1?`<span class="calc">${e.item.pts.toLocaleString()} 點 × ${e.qty}</span>`:''}
+      </button>`:`<div class="mrow miss"><span class="code">${esc(e.code)}</span><span class="pts"></span><span class="name">查不到這個代碼</span></div>`).join('');
+}
+function multiRows(){return multi.map(e=>e.item?[e.item.code,e.item.name,e.item.pts,e.qty,e.item.pts*e.qty,e.item.range]:[e.code,'查不到這個代碼','',e.qty,'',''])}
+let mTimer;
+$('mIn').addEventListener('input',()=>{clearTimeout(mTimer);mTimer=setTimeout(renderMulti,200)});
+$('multiBtn').addEventListener('click',()=>{$('mIn').value=store.get('nhi.multi','');renderMulti();openPage($('multi'))});
+$('mClear').addEventListener('click',()=>{$('mIn').value='';renderMulti();$('mIn').focus()});
+$('mCopy').addEventListener('click',async()=>{
+  if(!multi.length){toast('還沒有代碼');return}
+  const found=multi.filter(e=>e.item),total=found.reduce((a,e)=>a+e.item.pts*e.qty,0);
+  const text=[['代碼','名稱','支付點數','數量','小計','生效起迄'],...multiRows(),['合計','','','',total,'']].map(r=>r.join('\t')).join('\n');
+  toast(await copyText(text)?'已複製，可直接貼到 Excel':'無法複製');
+});
+$('mXlsx').addEventListener('click',()=>{
+  if(!multi.length){toast('還沒有代碼');return}
+  const found=multi.filter(e=>e.item),total=found.reduce((a,e)=>a+e.item.pts*e.qty,0);
+  saveBlob(makeXlsx('多筆查詢',['代碼','名稱','支付點數','數量','小計','生效起迄'],[...multiRows(),['合計','','','',total,'']],[12,48,10,8,12,24]),'NHI-multi-'+stamp()+'.xlsx');
+  toast('已匯出 '+multi.length+' 筆');
+});
+$('mOut').addEventListener('click',e=>{
+  const b=e.target.closest('.mrow[data-i]');if(!b)return;
+  if(isWide())$('multi').close();
+  openItem(+b.dataset.i,{user:true});
 });
 
 function showAbout(){
@@ -464,7 +642,9 @@ function showAbout(){
 Android（Samsung Internet）：下方選單 →「新增頁面至」→「主畫面」。
 iPhone（Safari）：下方分享鈕 →「加入主畫面」。</div>
     <div class="sec">搜尋方式</div>
-    <div class="memo">多個關鍵字用空白分隔，須同時符合；全形、半形、大小寫都可以。勾「也搜尋備註」會連備註內容一起找，沒輸入關鍵字時勾不勾都一樣。</div>
+    <div class="memo">多個關鍵字用空白分隔，須同時符合；全形、半形、大小寫都可以。勾「也搜尋備註」會連備註內容一起找，沒輸入關鍵字時勾不勾都一樣。
+
+備註裡出現的其他代碼可以直接點；「多筆查詢」可一次貼上多個代碼算合計；「最近」會記住最近看過的 20 筆；收藏的項目可以寫註記，在「收藏」頁可匯出 Excel。收藏、註記和最近查看都只存在這支手機。</div>
     <div class="actions" style="padding:1rem 0 .5rem;border:0"><button class="btn" type="button" id="chk">檢查資料更新</button></div>
     <p class="diag">畫面資訊：版面 ${d.clientWidth}×${window.innerHeight}，螢幕 ${screen.width}×${screen.height}，外框 ${window.outerWidth}，倍率 ${window.devicePixelRatio}，字級 ${getComputedStyle(d).fontSize}，${window.matchMedia('(display-mode: standalone)').matches?'已安裝模式':'瀏覽器模式'}</p>
     <p class="diag">${esc(navigator.userAgent)}</p>`;
@@ -489,15 +669,24 @@ $('chips').addEventListener('click',e=>{
 $('chap').addEventListener('change',e=>{st.chap=e.target.value;run()});
 $('sort').addEventListener('change',e=>{st.sort=e.target.value;run()});
 $('memo').addEventListener('change',e=>{st.memo=e.target.checked;run()});
-$('list').addEventListener('click',e=>{const b=e.target.closest('.item');if(b)openItem(+b.dataset.i)});
+$('list').addEventListener('click',e=>{const b=e.target.closest('.item');if(b)openItem(+b.dataset.i,{user:true})});
 $('asof').addEventListener('click',showAbout);
 $('fontBtn').addEventListener('click',()=>{toast('字體：'+window.__font.next());syncMode()});
 document.querySelectorAll('dialog').forEach(d=>{
   d.addEventListener('click',e=>{if(e.target.closest('[data-close]'))d.close()});
   /* 手機的返回鍵可以關閉明細頁 */
-  d.addEventListener('close',()=>{try{if(history.state&&history.state.dlg)history.back()}catch(e){}});
+  d.addEventListener('close',()=>{
+    const k=modalStack.lastIndexOf(d);if(k<0)return;
+    modalStack.splice(k,1);
+    if(d._byPop){d._byPop=false;return}
+    try{ignorePop++;history.back()}catch(e){ignorePop--}
+  });
 });
-window.addEventListener('popstate',()=>{document.querySelectorAll('dialog[open]').forEach(d=>{if(d.matches(':modal'))d.close()})});
+/* 手機返回鍵：一次只關最上面那一頁 */
+window.addEventListener('popstate',()=>{
+  if(ignorePop>0){ignorePop--;return}
+  const d=modalStack[modalStack.length-1];if(d){d._byPop=true;d.close()}
+});
 /* 摺疊／展開或改字體大小時，在整頁明細與右側明細之間切換 */
 let wasWide=isWide();
 function syncMode(){
