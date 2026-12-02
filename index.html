@@ -241,7 +241,7 @@ html.wide .fab{right:auto;left:calc(42% - 3.6rem)}
 .mrow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.3rem .75rem;text-align:left;width:100%;border:0;
   background:var(--surface);border-radius:1.1rem;padding:.8rem 1rem;margin-top:.5rem;box-shadow:var(--shadow)}
 .mrow .name{font-size:.95rem}
-.mrow .hint,.cands .hint{grid-column:1/-1;font-size:.78rem;color:var(--sub)}
+.mrow .hint,.cands .hint,.cmp .hint{grid-column:1/-1;font-size:.78rem;color:var(--sub)}
 .mrow.pend{background:var(--blue-soft)}
 .mrow.pend .code{background:none;color:var(--blue);padding-left:0}
 .mrow.pend .name{color:var(--blue)}
@@ -252,17 +252,18 @@ html.wide .fab{right:auto;left:calc(42% - 3.6rem)}
 .cand b{font:600 .85rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--pri)}
 .cmp{margin-top:.6rem;overflow-x:auto;border-radius:1.1rem;background:var(--surface);box-shadow:var(--shadow);
   scroll-snap-type:x proximity;scroll-padding-left:4.6rem;-webkit-overflow-scrolling:touch}
-.cmp table{border-collapse:separate;border-spacing:0;font-size:.9rem;line-height:1.55}
+.cmp{--cw:15rem}
+html.wide .cmp{--cw:13rem}
+.cmp table{border-collapse:separate;border-spacing:0;font-size:.9rem;line-height:1.55;table-layout:fixed;width:max(100%,calc(4.6rem + var(--n,1)*var(--cw)))}
 .cmp th{position:sticky;left:0;z-index:1;background:var(--surface2);color:var(--sub);font-weight:400;font-size:.78rem;text-align:left;
   vertical-align:top;padding:.7rem .5rem .7rem .8rem;width:4.6rem;min-width:4.6rem;max-width:4.6rem}
-.cmp td{vertical-align:top;padding:.7rem .8rem;width:15rem;min-width:15rem;max-width:15rem;scroll-snap-align:start;overflow-wrap:anywhere;
+.cmp td{vertical-align:top;padding:.7rem .8rem;scroll-snap-align:start;overflow-wrap:anywhere;
   border-left:.0625rem solid var(--line)}
 .cmp tr+tr th,.cmp tr+tr td,.cmp tbody tr:first-child th,.cmp tbody tr:first-child td{border-top:.0625rem solid var(--line)}
 .cmp thead .code{border:0;font-size:.95rem}
 .cmp .pts{font-size:1.15rem}
 .cmp .en{font-size:.8rem;color:var(--sub)}
 .cmp .cmemo{white-space:pre-wrap;font-size:.86rem}
-html.wide .cmp td{width:13rem;min-width:13rem;max-width:13rem}
 html[data-style=paper] .cmp,html[data-style=minimal] .cmp{box-shadow:none}
 html[data-style=paper] .cmp{border:.0625rem solid var(--line);border-radius:.9rem}
 .mrow.miss{background:var(--rose-soft)}
@@ -413,7 +414,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='21';
+const APP_VER='22';
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
@@ -761,7 +762,8 @@ let multi=[];
 function parseMulti(text){
   const keys=[...codeMap.keys()];
   return norm(text).toUpperCase().split(/[\s,、;]+/).filter(Boolean).map(tok=>{
-    if(codeMap.has(tok))return {code:tok,item:pick(tok),cands:[]};
+    /* 很短的輸入剛好等於某個代碼時，仍採用它，但提醒還有其他以它開頭的代碼 */
+    if(codeMap.has(tok))return {code:tok,item:pick(tok),cands:[],also:tok.length<=3?keys.filter(k=>k!==tok&&k.startsWith(tok)).length:0};
     const c=tok.length>=2?keys.filter(k=>k.startsWith(tok)):[];
     if(c.length===1)return {code:tok,item:pick(c[0]),cands:[],auto:true};
     return {code:tok,item:null,cands:c};
@@ -786,7 +788,7 @@ function renderMulti(){
   if(view==='table'){
     /* 並排比較：每一筆一欄，左邊欄位名稱固定不動，內容可左右滑。窄螢幕一次看一欄多一點，寬螢幕或橫放可看更多欄 */
     const F=[
-      ['名稱',e=>esc(e.item.name)+(e.item.en?`<div class="en">${esc(e.item.en)}</div>`:'')],
+      ['名稱',e=>esc(e.item.name)+(e.item.en?`<div class="en">${esc(e.item.en)}</div>`:'')+(e.also?`<div class="hint">另有 ${e.also} 個代碼以 ${esc(e.code)} 開頭，要找那些請多打幾碼。</div>`:'')],
       ['支付點數',e=>`<span class="pts">${e.item.pts.toLocaleString()}<small>點</small></span>`],
       ['生效起迄',e=>esc(e.item.range)],
       ['分類',e=>esc(e.item.part?e.item.part+(e.item.cat?'・'+e.item.cat:''):'其他')],
@@ -796,7 +798,7 @@ function renderMulti(){
     const rest=multi.filter(e=>!e.item);
     $('mOut').innerHTML=head+`<div class="total"><span>${found.length} 筆${pend?`，${pend} 筆待選`:''}${miss?`，${miss} 筆查不到`:''}</span><span><b>${total.toLocaleString()}</b><small>點</small></span></div>
       ${found.length>1?'<div class="hint" style="margin:.5rem .3rem 0">左右滑動可以看其他筆；手機橫放可以一次看更多欄。</div>':''}
-      <div class="cmp"><table><thead><tr><th></th>${found.map(e=>`<td><button type="button" class="code" data-i="${e.item.i}">${esc(e.item.code)}</button></td>`).join('')}</tr></thead>
+      <div class="cmp"><table style="--n:${found.length}"><thead><tr><th></th>${found.map(e=>`<td><button type="button" class="code" data-i="${e.item.i}">${esc(e.item.code)}</button></td>`).join('')}</tr></thead>
       <tbody>${F.map(([n,fn])=>`<tr><th>${n}</th>${found.map(e=>`<td>${fn(e)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`+
       (rest.length?`<div class="sec">尚未確定的代碼（切回「清單」可以處理）</div>`+rest.map(e=>`<div class="mrow ${e.cands.length?'pend':'miss'}"><span class="code">${esc(e.code)}</span><span class="pts"></span><span class="name">${e.cands.length?'符合 '+e.cands.length+' 個代碼，尚未選擇':'查不到這個代碼'}</span></div>`).join(''):'');
     return;
@@ -808,6 +810,7 @@ function renderMulti(){
         <span class="code">${esc(e.item.code)}</span><span class="pts">${e.item.pts.toLocaleString()}<small>點</small></span>
         <span class="name">${esc(e.item.name)}</span>
         ${e.auto?`<span class="hint">輸入的是 ${esc(e.code)}</span>`:''}
+        ${e.also?`<span class="hint">代碼剛好是 ${esc(e.code)}。另有 ${e.also} 個代碼以 ${esc(e.code)} 開頭，要找那些請多打幾碼。</span>`:''}
         ${e.refs.length?`<span class="meta"><span class="tag warn">備註提到清單中的 ${e.refs.map(esc).join('、')}</span></span>`:''}
         ${(showMemo||e.refs.length)&&e.item.memo?`<span class="snip" style="white-space:pre-wrap">${esc(e.item.memo)}</span>`:showMemo?'<span class="hint">沒有備註</span>':''}
       </button>`:e.cands.length?`<div class="mrow pend"><span class="code">${esc(e.code)}</span><span class="pts"></span>
