@@ -12,101 +12,142 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="支付標準">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#0f6e64" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0c1a19" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ece7e0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#2b2a28" media="(prefers-color-scheme: dark)">
+<script>
+/* 手機若用「電腦版網站」的寬版面顯示（版面寬度遠大於螢幕寬度），把基準字級等比放大，
+   讓畫面維持手機該有的大小。正常情況不會動到任何東西。 */
+(function(){
+  function fit(){
+    try{
+      var d=document.documentElement;
+      var sw=Math.min(screen.width||1e9,screen.height||1e9,window.outerWidth||1e9);
+      var lw=Math.max(d.clientWidth||0,window.innerWidth||0);
+      if(navigator.maxTouchPoints>0&&sw<=600&&lw>sw*1.25)d.style.fontSize=(16*lw/sw)+'px';
+      else d.style.fontSize='';
+    }catch(e){}
+  }
+  fit();window.addEventListener('resize',fit);window.__fit=fit;
+})();
+</script>
 <style>
+/* 莫蘭迪色系：灰調的燕麥底、鼠尾草綠主色、乾燥玫瑰點綴 */
 :root{
-  --bg:#f3f6f5; --card:#ffffff; --ink:#14201f; --sub:#5b6b69; --line:#dfe6e4;
-  --brand:#0f6e64; --brand-ink:#ffffff; --soft:#e2f1ee; --soft-ink:#0b574f;
-  --warn:#9a5b00; --warn-bg:#fdf1d8; --mark:#ffe58a; --mark-ink:#14201f;
-  --shadow:0 1px 2px rgba(16,40,37,.06),0 4px 14px rgba(16,40,37,.05);
+  --bg:#ece7e0; --surface:#f8f5f0; --surface2:#f1ece5; --ink:#45423f; --sub:#766f68; --line:#ddd6cc;
+  --sage:#5e7062; --sage-ink:#f8f5f0; --sage-soft:#dce2d8; --sage-mid:#8c9c8c;
+  --rose:#94665d; --rose-soft:#efe0da; --blue-soft:#dde4e7; --blue:#5d717c;
+  --mark:#ead9b0; --mark-ink:#45423f;
+  --shadow:0 .0625rem .125rem rgba(69,66,63,.06),0 .375rem 1rem rgba(69,66,63,.05);
 }
 @media (prefers-color-scheme: dark){
   :root{
-    --bg:#0c1413; --card:#15201f; --ink:#e8efee; --sub:#93a5a2; --line:#263432;
-    --brand:#3bb7a8; --brand-ink:#04201d; --soft:#173430; --soft-ink:#8fe0d4;
-    --warn:#f2c46b; --warn-bg:#3a2c0d; --mark:#6b5600; --mark-ink:#fff6cf;
+    --bg:#2b2a28; --surface:#353331; --surface2:#3e3c39; --ink:#e7e1d9; --sub:#aba39a; --line:#4a4743;
+    --sage:#a9b8a6; --sage-ink:#262b26; --sage-soft:#3f463e; --sage-mid:#7f8f7e;
+    --rose:#dfb8ae; --rose-soft:#4a3d39; --blue-soft:#3a4246; --blue:#b3c3cc;
+    --mark:#6a5e42; --mark-ink:#f5ecd8;
     --shadow:none;
   }
 }
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);
-  font:16px/1.55 system-ui,-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
-  overscroll-behavior-y:none}
+  font:1rem/1.55 system-ui,-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+  overscroll-behavior-y:none;-webkit-tap-highlight-color:transparent}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
-.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+svg{width:1.25rem;height:1.25rem;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.wrap{max-width:47.5rem;margin:0 auto;padding:0 1rem}
 
-header{position:sticky;top:0;z-index:5;background:var(--bg);
-  padding-top:calc(env(safe-area-inset-top) + 10px);border-bottom:1px solid var(--line)}
-.title{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-h1{font-size:19px;margin:0;letter-spacing:.02em}
-.asof{font-size:12px;color:var(--sub);white-space:nowrap;background:none;border:0;padding:6px 0}
-.search{position:relative;margin:8px 0 10px}
-.search input{width:100%;height:48px;border-radius:12px;border:1.5px solid var(--line);
-  background:var(--card);padding:0 44px 0 14px;font-size:17px;outline:none}
-.search input:focus{border-color:var(--brand)}
+/* ---------- 頁首 ---------- */
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding-top:calc(env(safe-area-inset-top) + .75rem)}
+.title{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+h1{font-size:1.3rem;margin:0;font-weight:700;letter-spacing:.04em}
+h1 span{font-weight:400;color:var(--sub);margin-left:.15em}
+.asof{display:flex;align-items:center;gap:.3rem;font-size:.75rem;color:var(--sub);white-space:nowrap;
+  background:var(--surface);border:0;border-radius:1rem;padding:.35rem .7rem;min-height:2rem}
+.asof svg{width:.95rem;height:.95rem}
+.search{position:relative;margin:.75rem 0 .7rem}
+.search > svg{position:absolute;left:1rem;top:50%;transform:translateY(-50%);color:var(--sage-mid);pointer-events:none}
+.search input{width:100%;height:3.1rem;border-radius:1.55rem;border:.09rem solid transparent;
+  background:var(--surface);padding:0 3rem 0 2.9rem;font-size:1.05rem;outline:none;box-shadow:var(--shadow)}
+.search input::placeholder{color:var(--sub);opacity:.75}
+.search input:focus{border-color:var(--sage-mid)}
 .search input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
-.search .clear{position:absolute;right:4px;top:4px;width:40px;height:40px;border:0;background:none;
-  font-size:20px;color:var(--sub);display:none}
-.search.has .clear{display:block}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:0 16px 10px;margin:0 -16px;scrollbar-width:none}
+.search .clear{position:absolute;right:.35rem;top:50%;transform:translateY(-50%);width:2.4rem;height:2.4rem;border:0;
+  background:none;color:var(--sub);display:none;align-items:center;justify-content:center;border-radius:50%}
+.search.has .clear{display:flex}
+.chips{display:flex;gap:.45rem;overflow-x:auto;padding:0 1rem .65rem;margin:0 -1rem;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:none;height:36px;padding:0 14px;border-radius:18px;border:1.5px solid var(--line);
-  background:var(--card);font-size:14px;white-space:nowrap}
-.chip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--brand-ink);font-weight:600}
-.tools{display:flex;gap:8px;align-items:center;padding-bottom:10px;flex-wrap:wrap}
-.tools select{height:36px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);
-  padding:0 8px;font-size:14px;max-width:100%}
-.tools label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--sub);height:36px}
-.tools input[type=checkbox]{width:18px;height:18px;accent-color:var(--brand)}
-.count{margin-left:auto;font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
+.chip{flex:none;height:2.2rem;padding:0 .95rem;border-radius:1.1rem;border:0;background:var(--surface);
+  font-size:.875rem;white-space:nowrap;color:var(--sub)}
+.chip[aria-pressed="true"]{background:var(--sage);color:var(--sage-ink);font-weight:600}
+.tools{display:flex;gap:.5rem;align-items:center;padding-bottom:.65rem;flex-wrap:wrap;border-bottom:.0625rem solid var(--line)}
+.tools select{height:2.1rem;border-radius:.65rem;border:0;background:var(--surface2);padding:0 .5rem;font-size:.85rem;max-width:100%}
+.tools label{display:flex;align-items:center;gap:.35rem;font-size:.85rem;color:var(--sub);height:2.1rem}
+.tools input[type=checkbox]{width:1.1rem;height:1.1rem;accent-color:var(--sage)}
+.count{margin-left:auto;font-size:.8rem;color:var(--sub);font-variant-numeric:tabular-nums}
 
-main{padding:12px 0 calc(env(safe-area-inset-bottom) + 28px)}
-.list{display:flex;flex-direction:column;gap:8px}
-.item{display:grid;grid-template-columns:1fr auto;gap:2px 12px;text-align:left;width:100%;
-  background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow)}
-.item:active{border-color:var(--brand)}
-.code{font:600 15px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--brand);letter-spacing:.02em}
-.pts{font-weight:700;font-size:17px;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
-.pts small{font-weight:400;font-size:12px;color:var(--sub);margin-left:2px}
-.name{grid-column:1/-1;font-size:15px;overflow-wrap:anywhere}
-.en{grid-column:1/-1;font-size:13px;color:var(--sub);overflow-wrap:anywhere}
-.meta{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
-.tag{font-size:12px;padding:1px 8px;border-radius:9px;background:var(--soft);color:var(--soft-ink)}
-.tag.warn{background:var(--warn-bg);color:var(--warn)}
-mark{background:var(--mark);color:var(--mark-ink);border-radius:3px;padding:0 1px}
-.empty{text-align:center;color:var(--sub);padding:48px 12px}
+/* ---------- 清單 ---------- */
+main{padding:.8rem 0 calc(env(safe-area-inset-bottom) + 1.75rem)}
+.list{display:flex;flex-direction:column;gap:.6rem}
+.item{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.4rem .75rem;text-align:left;width:100%;
+  background:var(--surface);border:0;border-radius:1.1rem;padding:.9rem 1rem;box-shadow:var(--shadow)}
+.item:active{background:var(--surface2)}
+.code{justify-self:start;font:600 .9rem/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.03em;
+  color:var(--sage);background:var(--sage-soft);padding:.1rem .6rem;border-radius:.55rem}
+.pts{font-weight:700;font-size:1.2rem;color:var(--rose);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.pts small{font-weight:400;font-size:.72rem;color:var(--sub);margin-left:.15rem}
+.name{grid-column:1/-1;font-size:1rem;line-height:1.5;overflow-wrap:anywhere}
+.en{grid-column:1/-1;font-size:.82rem;color:var(--sub);overflow-wrap:anywhere;margin-top:-.2rem}
+.meta{grid-column:1/-1;display:flex;gap:.35rem;flex-wrap:wrap}
+.tag{font-size:.75rem;padding:.1rem .55rem;border-radius:.6rem;background:var(--blue-soft);color:var(--blue)}
+.tag.warn{background:var(--rose-soft);color:var(--rose)}
+mark{background:var(--mark);color:var(--mark-ink);border-radius:.2rem;padding:0 .06rem}
+.empty{text-align:center;color:var(--sub);padding:3rem .75rem}
 .more{height:1px}
-.banner{background:var(--soft);color:var(--soft-ink);border-radius:12px;padding:10px 14px;margin-bottom:10px;
-  font-size:14px;display:flex;gap:10px;align-items:center;justify-content:space-between}
-.banner button{flex:none;height:34px;padding:0 12px;border-radius:10px;border:0;background:var(--brand);color:var(--brand-ink);font-weight:600;font-size:14px}
+.banner{background:var(--sage-soft);color:var(--sage);border-radius:1.1rem;padding:.7rem .7rem .7rem 1rem;margin-bottom:.7rem;
+  font-size:.9rem;display:flex;gap:.6rem;align-items:center;justify-content:space-between}
+.banner button{flex:none;height:2.2rem;padding:0 1rem;border-radius:1.1rem;border:0;background:var(--sage);color:var(--sage-ink);font-weight:600;font-size:.875rem}
 
-dialog{border:0;padding:0;background:var(--card);color:var(--ink);width:100%;max-width:760px;
-  margin:auto auto 0;border-radius:20px 20px 0 0;max-height:88dvh;overflow:hidden}
-dialog::backdrop{background:rgba(0,0,0,.45)}
-.sheet{display:flex;flex-direction:column;max-height:88dvh}
-.sheet-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px;gap:12px}
-.sheet-head .code{font-size:20px}
-.x{width:40px;height:40px;border-radius:20px;border:0;background:var(--soft);color:var(--soft-ink);font-size:18px;flex:none}
-.sheet-body{overflow:auto;padding:0 16px calc(env(safe-area-inset-bottom) + 20px);-webkit-overflow-scrolling:touch}
-.big{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
-.big small{font-size:14px;font-weight:400;color:var(--sub);margin-left:4px}
-.sheet h2{font-size:17px;margin:6px 0 2px;overflow-wrap:anywhere}
-dl{margin:14px 0 0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px}
-dt{color:var(--sub);white-space:nowrap}
-dd{margin:0;overflow-wrap:anywhere}
-.memo{margin-top:14px;background:var(--bg);border-radius:12px;padding:12px 14px;font-size:14.5px;white-space:pre-wrap;overflow-wrap:anywhere}
-.memo-h{font-size:13px;color:var(--sub);margin:16px 0 -8px}
-.actions{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
-.btn{flex:1;min-width:96px;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-size:15px}
-.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink);font-weight:600}
-.about p{font-size:14.5px;margin:10px 0}
-.about ol{font-size:14.5px;padding-left:20px;margin:6px 0}
-.about a{color:var(--brand)}
-.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);
-  background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:20px;font-size:14px;opacity:0;
+/* ---------- 明細／關於：整頁顯示，內容從最上面開始 ---------- */
+dialog{border:0;padding:0;margin:0 auto;inset:0;width:100%;max-width:47.5rem;height:100%;max-height:none;
+  background:var(--bg);color:var(--ink);overflow:hidden}
+dialog::backdrop{background:var(--bg)}
+.sheet{display:flex;flex-direction:column;height:100%}
+.sheet-head{display:flex;align-items:center;gap:.5rem;padding:calc(env(safe-area-inset-top) + .6rem) .75rem .6rem}
+.sheet-head strong{font-size:1.1rem}
+.icon-btn{width:2.75rem;height:2.75rem;border-radius:50%;border:0;background:var(--surface);color:var(--ink);
+  display:flex;align-items:center;justify-content:center;flex:none}
+.sheet-head .code{font-size:1.05rem}
+.sheet-head .grow{flex:1}
+.sheet-body{flex:1;overflow-y:auto;padding:.25rem 1rem 1.25rem;-webkit-overflow-scrolling:touch}
+.hero{background:var(--surface);border-radius:1.25rem;padding:1.1rem 1.15rem 1.2rem;box-shadow:var(--shadow)}
+.hero .lbl{font-size:.78rem;color:var(--sub);letter-spacing:.08em}
+.big{font-size:2.5rem;font-weight:700;color:var(--rose);font-variant-numeric:tabular-nums;line-height:1.15}
+.big small{font-size:.95rem;font-weight:400;color:var(--sub);margin-left:.3rem}
+.hero h2{font-size:1.15rem;margin:.7rem 0 0;line-height:1.5;overflow-wrap:anywhere}
+.hero .en{margin-top:.2rem;font-size:.88rem}
+.card{background:var(--surface);border-radius:1.25rem;padding:.3rem 1.15rem;margin-top:.7rem;box-shadow:var(--shadow)}
+.row{display:flex;justify-content:space-between;gap:1rem;padding:.75rem 0;font-size:.95rem}
+.row + .row{border-top:.0625rem solid var(--line)}
+.row dt{color:var(--sub);white-space:nowrap}
+.row dd{margin:0;text-align:right;overflow-wrap:anywhere}
+dl{margin:0}
+.sec{font-size:.8rem;color:var(--sub);letter-spacing:.08em;margin:1.1rem .3rem .45rem}
+.memo{background:var(--surface);border-radius:1.25rem;padding:1rem 1.15rem;font-size:.97rem;line-height:1.75;
+  white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:var(--shadow)}
+.actions{display:flex;gap:.5rem;padding:.7rem 1rem calc(env(safe-area-inset-bottom) + .8rem);background:var(--bg);
+  border-top:.0625rem solid var(--line)}
+.btn{flex:1;height:3rem;border-radius:1.5rem;border:0;background:var(--surface);font-size:.95rem;
+  display:flex;align-items:center;justify-content:center;gap:.35rem}
+.btn.primary{background:var(--sage);color:var(--sage-ink);font-weight:600}
+.btn.on svg{fill:currentColor}
+.about p{font-size:.95rem;margin:.7rem .3rem}
+.about ol{font-size:.95rem;padding-left:1.5rem;margin:.4rem 0}
+.about a{color:var(--sage)}
+.about .diag{font-size:.75rem;color:var(--sub);overflow-wrap:anywhere}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 5rem);transform:translateX(-50%);
+  background:var(--ink);color:var(--bg);padding:.55rem 1.1rem;border-radius:1.5rem;font-size:.9rem;opacity:0;
   transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}
 .toast.on{opacity:.95}
 @media (prefers-reduced-motion: reduce){.toast{transition:none}}
@@ -116,13 +157,16 @@ dd{margin:0;overflow-wrap:anywhere}
 <header>
   <div class="wrap">
     <div class="title">
-      <h1>健保支付標準查詢</h1>
-      <button class="asof" id="asof" type="button" aria-label="關於與資料日期">載入中…</button>
+      <h1>健保支付標準<span>查詢</span></h1>
+      <button class="asof" id="asof" type="button" aria-label="關於與資料日期"><span id="asofText">載入中…</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button>
     </div>
     <div class="search" id="searchBox">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off"
-             spellcheck="false" placeholder="輸入代碼或名稱，空白分隔多個關鍵字" aria-label="搜尋診療項目">
-      <button class="clear" id="clear" type="button" aria-label="清除搜尋">✕</button>
+             spellcheck="false" placeholder="輸入代碼或名稱" aria-label="搜尋診療項目，可用空白分隔多個關鍵字">
+      <button class="clear" id="clear" type="button" aria-label="清除搜尋">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <div class="chips" id="chips" role="group" aria-label="篩選"></div>
     <div class="tools">
@@ -140,7 +184,7 @@ dd{margin:0;overflow-wrap:anywhere}
 
 <main class="wrap">
   <div class="banner" id="install" hidden>
-    <span>安裝到手機主畫面，離線也能查。</span>
+    <span>安裝到主畫面，離線也能查</span>
     <button type="button" id="installBtn">安裝</button>
   </div>
   <div class="list" id="list"></div>
@@ -149,12 +193,21 @@ dd{margin:0;overflow-wrap:anywhere}
 </main>
 
 <dialog id="dlg" aria-labelledby="dCode"><div class="sheet">
-  <div class="sheet-head"><span class="code" id="dCode"></span><button class="x" type="button" data-close aria-label="關閉">✕</button></div>
+  <div class="sheet-head">
+    <button class="icon-btn" type="button" data-close aria-label="返回">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <span class="code" id="dCode"></span>
+  </div>
   <div class="sheet-body" id="dBody"></div>
+  <div class="actions" id="dActions"></div>
 </div></dialog>
 
 <dialog id="about" aria-labelledby="aTitle"><div class="sheet">
-  <div class="sheet-head"><strong id="aTitle">關於這個 APP</strong><button class="x" type="button" data-close aria-label="關閉">✕</button></div>
+  <div class="sheet-head">
+    <button class="icon-btn" type="button" data-close aria-label="返回">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <strong id="aTitle">關於這個 APP</strong>
+  </div>
   <div class="sheet-body about" id="aBody"></div>
 </div></dialog>
 
@@ -169,6 +222,7 @@ const store={
   get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
+const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
@@ -201,7 +255,7 @@ function build(db){
   const chips=[['','全部'],['★','收藏'],...parts.map(p=>[p,p])];
   if(items.some(x=>!x.chap))chips.push(['-','未列章節']);
   $('chips').innerHTML=chips.map(([v,t])=>`<button class="chip" type="button" data-part="${esc(v)}" aria-pressed="${v===st.part}">${esc(t)}</button>`).join('');
-  $('asof').textContent='資料 '+fmtDate(db.meta.fetchedAt)+' ⓘ';
+  $('asofText').textContent='資料 '+fmtDate(db.meta.fetchedAt);
   run();
 }
 
@@ -283,28 +337,37 @@ function more(){
   shown+=PAGE;
 }
 
+/* ---------- 明細頁 ---------- */
+function openPage(d){
+  if(d.open)return;
+  $('q').blur();
+  d.showModal();
+  try{history.pushState({dlg:1},'')}catch(e){}
+}
 function openItem(i){
   const x=items[i];if(!x)return;
   $('dCode').textContent=x.code;
   const others=items.filter(o=>o.code===x.code&&o.i!==x.i);
   const fav=favs.has(x.code);
   $('dBody').innerHTML=`
-    <div class="big">${x.pts.toLocaleString()}<small>點</small></div>
-    <h2>${esc(x.name)}</h2>
-    ${x.en?`<div class="en">${esc(x.en)}</div>`:''}
-    <dl>
-      <dt>支付價生效起迄</dt><dd>${esc(x.range)}${x.future?' <span class="tag warn">尚未生效</span>':''}</dd>
-      <dt>所屬章節</dt><dd>${x.chap?esc(x.chap):'（健保署資料未列）'}</dd>
+    <div class="hero">
+      <div class="lbl">支付點數</div>
+      <div class="big">${x.pts.toLocaleString()}<small>點</small></div>
+      <h2>${esc(x.name)}</h2>
+      ${x.en?`<div class="en">${esc(x.en)}</div>`:''}
+    </div>
+    <dl class="card">
+      <div class="row"><dt>生效起迄</dt><dd>${esc(x.range)}${x.future?' <span class="tag warn">尚未生效</span>':''}</dd></div>
+      <div class="row"><dt>所屬章節</dt><dd>${x.chap?esc(x.chap):'健保署資料未列'}</dd></div>
     </dl>
-    ${others.length?`<div class="memo-h">同代碼的其他生效期間</div><div class="memo">${others.map(o=>esc(o.range)+'　'+o.pts.toLocaleString()+' 點　'+esc(o.name)).join('\n')}</div>`:''}
-    ${x.memo?`<div class="memo-h">備註</div><div class="memo">${esc(x.memo)}</div>`:''}
-    <div class="actions">
-      <button class="btn primary" type="button" data-act="fav">${fav?'★ 取消收藏':'☆ 收藏'}</button>
-      <button class="btn" type="button" data-act="copy">複製代碼</button>
-      <button class="btn" type="button" data-act="share">分享</button>
-    </div>`;
-  $('dBody').dataset.i=i;$('dBody').scrollTop=0;
-  if(!$('dlg').open)$('dlg').showModal();
+    ${others.length?`<div class="sec">同代碼的其他生效期間</div><div class="memo">${others.map(o=>esc(o.range)+'　'+o.pts.toLocaleString()+' 點\n'+esc(o.name)).join('\n\n')}</div>`:''}
+    ${x.memo?`<div class="sec">備註</div><div class="memo">${esc(x.memo)}</div>`:''}`;
+  $('dActions').innerHTML=`
+    <button class="btn primary${fav?' on':''}" type="button" data-act="fav">${STAR}${fav?'已收藏':'收藏'}</button>
+    <button class="btn" type="button" data-act="copy">複製代碼</button>
+    <button class="btn" type="button" data-act="share">分享</button>`;
+  $('dlg').dataset.i=i;$('dBody').scrollTop=0;
+  openPage($('dlg'));
 }
 
 async function copyText(t){
@@ -313,13 +376,14 @@ async function copyText(t){
     document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return ok}catch(e){return false}
 }
 
-$('dBody').addEventListener('click',async e=>{
+$('dActions').addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
-  const x=items[+$('dBody').dataset.i];
+  const x=items[+$('dlg').dataset.i];
   if(b.dataset.act==='fav'){
     favs.has(x.code)?favs.delete(x.code):favs.add(x.code);
     store.set('nhi.favs',[...favs]);openItem(x.i);
-    const keep=window.scrollY;const n=shown;run();while(shown<n)more();window.scrollTo(0,keep);
+    const keep=window.scrollY;const n=shown;run();while(shown<n&&shown<result.length)more();window.scrollTo(0,keep);
+    toast(favs.has(x.code)?'已加入收藏':'已取消收藏');
   }else if(b.dataset.act==='copy'){
     toast(await copyText(x.code)?'已複製 '+x.code:'無法複製，請手動選取');
   }else if(b.dataset.act==='share'){
@@ -331,16 +395,23 @@ $('dBody').addEventListener('click',async e=>{
 
 function showAbout(){
   const m=DB?DB.meta:{};
+  const d=document.documentElement;
   $('aBody').innerHTML=`
-    <p><strong>資料日期：</strong>${m.fetchedAt?esc(fmtDate(m.fetchedAt)):'—'}（共 ${m.count?m.count.toLocaleString():'—'} 筆，範圍：${esc(m.scope||'')}）</p>
-    <p><strong>資料來源：</strong><a href="https://info.nhi.gov.tw/INAE5000/INAE5001S01" target="_blank" rel="noopener">健保署「支付標準查詢」</a>。</p>
+    <div class="card">
+      <div class="row"><dt>資料日期</dt><dd>${m.fetchedAt?esc(fmtDate(m.fetchedAt)):'—'}</dd></div>
+      <div class="row"><dt>筆數</dt><dd>${m.count?m.count.toLocaleString():'—'} 筆</dd></div>
+      <div class="row"><dt>範圍</dt><dd>${esc(m.scope||'')}</dd></div>
+      <div class="row"><dt>來源</dt><dd><a href="https://info.nhi.gov.tw/INAE5000/INAE5001S01" target="_blank" rel="noopener">健保署支付標準查詢</a></dd></div>
+    </div>
     <p>這不是健保署官方 APP。資料是某一天抓下來的副本，支付標準調整後要等資料更新才會反映，申報請以健保署公告為準。</p>
-    <p><strong>安裝到手機</strong></p>
-    <ol><li>Android（Chrome）：右上角選單 →「加到主畫面」或「安裝應用程式」。</li>
-    <li>iPhone（Safari）：下方分享鈕 →「加入主畫面」。</li></ol>
-    <p><strong>搜尋方式：</strong>多個關鍵字用空白分隔，須同時符合；全形、半形、大小寫都可以。勾「含備註」會連備註內容一起找。</p>
-    <div class="actions"><button class="btn" type="button" id="chk">檢查資料更新</button></div>`;
-  $('about').showModal();
+    <div class="sec">安裝到手機</div>
+    <div class="memo">Android（Chrome）：右上角選單 →「加到主畫面」或「安裝應用程式」。
+iPhone（Safari）：下方分享鈕 →「加入主畫面」。</div>
+    <div class="sec">搜尋方式</div>
+    <div class="memo">多個關鍵字用空白分隔，須同時符合；全形、半形、大小寫都可以。勾「含備註」會連備註內容一起找。</div>
+    <div class="actions" style="padding:1rem 0 .5rem;border:0"><button class="btn" type="button" id="chk">檢查資料更新</button></div>
+    <p class="diag">畫面資訊：版面 ${d.clientWidth}×${window.innerHeight}，螢幕 ${screen.width}×${screen.height}，外框 ${window.outerWidth}，倍率 ${window.devicePixelRatio}，字級 ${getComputedStyle(d).fontSize}，${window.matchMedia('(display-mode: standalone)').matches?'已安裝模式':'瀏覽器模式'}</p>`;
+  openPage($('about'));
   $('chk').onclick=()=>checkUpdate(true);
 }
 
@@ -364,14 +435,18 @@ $('memo').addEventListener('change',e=>{st.memo=e.target.checked;run()});
 $('list').addEventListener('click',e=>{const b=e.target.closest('.item');if(b)openItem(+b.dataset.i)});
 $('asof').addEventListener('click',showAbout);
 document.querySelectorAll('dialog').forEach(d=>{
-  d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-close]'))d.close()});
+  d.addEventListener('click',e=>{if(e.target.closest('[data-close]'))d.close()});
+  /* 手機的返回鍵可以關閉明細頁 */
+  d.addEventListener('close',()=>{try{if(history.state&&history.state.dlg)history.back()}catch(e){}});
 });
+window.addEventListener('popstate',()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close())});
 new IntersectionObserver(es=>{if(es[0].isIntersecting)more()},{rootMargin:'600px'}).observe($('more'));
 window.addEventListener('scroll',()=>{if(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-800)more()},{passive:true});
 
 /* ---------- 安裝 ---------- */
 let deferred=null;
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('install').hidden=false});
+const standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!standalone)$('install').hidden=false});
 $('installBtn').addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$('install').hidden=true});
 window.addEventListener('appinstalled',()=>{$('install').hidden=true});
 
@@ -382,7 +457,7 @@ async function loadData(){
     if(!r.ok)throw new Error('HTTP '+r.status);
     build(await r.json());
   }catch(e){
-    $('asof').textContent='資料載入失敗';
+    $('asofText').textContent='資料載入失敗';
     $('empty').hidden=false;$('empty').textContent='資料載入失敗（'+e.message+'）。請連上網路後重新開啟。';
     return;
   }
@@ -397,11 +472,9 @@ async function checkUpdate(manual){
       const copy=r.clone();const db=await r.json();
       try{if('caches' in window){const c=await caches.open('nhi-data');await c.put(new URL('data.json',location.href).href,copy)}}catch(e){}
       build(db);toast('資料已更新為 '+fmtDate(db.meta.fetchedAt));
-      if($('about').open)showAboutRefresh();
     }else if(manual)toast('已是最新資料');
   }catch(e){if(manual)toast('無法檢查更新（需要網路）')}
 }
-function showAboutRefresh(){$('about').close();showAbout()}
 
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
   navigator.serviceWorker.register('sw.js').catch(()=>{});
