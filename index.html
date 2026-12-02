@@ -153,6 +153,8 @@ html.wide header .wrap,html.wide main.wrap{max-width:none}
 html.wide main.wrap{margin:0;width:42%;padding-right:.4rem}
 html.wide #dlg{position:fixed;inset:var(--hh,10rem) 0 0 42%;width:auto;height:auto;max-width:none;margin:0;z-index:1}
 html.wide #dlg .sheet-head{padding-top:.2rem}
+html.wide #dlg .actions{border-top:0}
+dialog,.sheet-body{outline:none}
 html.wide #dlg .sheet-head [data-close]{display:none}
 html.wide .item.sel{box-shadow:inset 0 0 0 .14rem var(--pri-mid)}
 .about p{font-size:.95rem;margin:.7rem .3rem}
@@ -242,7 +244,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='9';
+const APP_VER='10';
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
@@ -369,13 +371,13 @@ function openPage(d){
 /* 明細：窄螢幕用整頁，寬螢幕固定顯示在右半邊 */
 function showDetail(){
   const d=$('dlg');
-  if(isWide()){if(!d.open)d.show()}
+  if(isWide()){if(!d.open){const a=document.activeElement;d.show();if(a&&a!==document.body&&a.focus)a.focus();else if(document.activeElement&&d.contains(document.activeElement))document.activeElement.blur()}}
   else openPage(d);
 }
 function clearDetail(){
   $('dlg').dataset.i='';$('dCode').textContent='';$('dActions').innerHTML='';
   $('dBody').innerHTML='<div class="empty">沒有符合的項目</div>';
-  if(isWide()&&!$('dlg').open)$('dlg').show();
+  if(isWide()&&!$('dlg').open){$('dlg').show();if(document.activeElement&&$('dlg').contains(document.activeElement))document.activeElement.blur()}
 }
 function markSel(i){
   document.querySelectorAll('.item.sel').forEach(e=>e.classList.remove('sel'));
