@@ -98,6 +98,8 @@ h1 span{font-weight:400;color:var(--sub);margin-left:.15em}
 .chip{flex:none;height:2.2rem;padding:0 .95rem;border-radius:1.1rem;border:0;background:var(--surface);
   font-size:.875rem;white-space:nowrap;color:var(--sub)}
 .chip[aria-pressed="true"]{background:var(--pri);color:var(--pri-ink);font-weight:600}
+.chip.sm{height:1.9rem;padding:0 .8rem;font-size:.8rem;border-radius:.95rem}
+.chip.sm[aria-pressed="true"]{background:var(--pri-soft);color:var(--pri)}
 .tools{display:flex;gap:.5rem;align-items:center;padding-bottom:.65rem;flex-wrap:wrap}
 .tools select{height:2.1rem;border-radius:.65rem;border:0;background:var(--surface2);padding:0 .5rem;font-size:.85rem;max-width:100%}
 .tools label{display:flex;align-items:center;gap:.35rem;font-size:.85rem;color:var(--sub);height:2.1rem}
@@ -173,6 +175,7 @@ html[data-style=minimal] .pts,html[data-style=minimal] .big{color:var(--ink)}
 html[data-style=minimal] .pts{font-weight:600;font-size:1.15rem}
 html[data-style=minimal] .chip,html[data-style=minimal] .asof,html[data-style=minimal] .tools select,html[data-style=minimal] .tbtn{background:none;box-shadow:inset 0 0 0 .0625rem var(--line)}
 html[data-style=minimal] .chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);box-shadow:none}
+html[data-style=minimal] .chip.sm[aria-pressed="true"]{background:var(--surface2);color:var(--ink);box-shadow:inset 0 0 0 .0625rem var(--ink)}
 html[data-style=minimal] .search input,html[data-style=minimal] .hero,html[data-style=minimal] .card,html[data-style=minimal] .memo,html[data-style=minimal] .note,html[data-style=minimal] .mrow,html[data-style=minimal] .seg button,html[data-style=minimal] .sw button,html[data-style=minimal] .btn,html[data-style=minimal] .icon-btn{box-shadow:none}
 html[data-style=minimal] .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 html[data-style=minimal] .btn.primary{background:var(--ink);color:var(--bg)}
@@ -281,9 +284,9 @@ html.wide .item.sel{box-shadow:inset 0 0 0 .14rem var(--pri-mid)}
       <button class="clear" id="clear" type="button" aria-label="清除搜尋">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
-    <div class="chips" id="chips" role="group" aria-label="篩選"></div>
+    <div class="chips" id="chips" role="group" aria-label="分類"></div>
+    <div class="chips" id="chips2" role="group" aria-label="細分類" hidden></div>
     <div class="tools">
-      <select id="chap" aria-label="章節" hidden></select>
       <select id="sort" aria-label="排序">
         <option value="">依代碼</option>
         <option value="desc">點數高→低</option>
@@ -384,7 +387,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='18';
+const APP_VER='19';
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
@@ -408,13 +411,41 @@ function todayRoc(){const d=new Date();return (d.getFullYear()-1911)*10000+(d.ge
 function fmtDate(iso){const d=new Date(iso);if(isNaN(d))return '';
   return (d.getFullYear()-1911)+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0')}
 
+/* 分類：依健保署支付標準表各檔案的名稱（第二部西醫再依章節檔分為 11 類）。
+   key 是資料裡「所屬章節」的開頭，值是 [大類, 細類]。 */
+const CATS=[
+  ['第二部第一章','西醫','基本診療'],
+  ['第二部第二章第一節','西醫','檢查'],
+  ['第二部第二章第二節','西醫','放射線診療'],
+  ['第二部第二章第三節','西醫','注射'],
+  ['第二部第二章第四節','西醫','復健治療'],
+  ['第二部第二章第五節','西醫','精神醫療治療費'],
+  ['第二部第二章第六節','西醫','治療處置'],
+  ['第二部第二章第七節','西醫','手術'],
+  ['第二部第二章第八節','西醫','輸血及造血幹細胞移植'],
+  ['第二部第二章第九節','西醫','石膏繃帶'],
+  ['第二部第二章第十節','西醫','麻醉費'],
+  ['第二部','西醫',''],
+  ['第三部','牙醫',''],
+  ['第四部','中醫',''],
+  ['第五部','居家照護',''],
+  ['第六部','論病例計酬',''],
+  ['第七部','Tw-DRGs',''],
+  ['第八部','品質支付服務',''],
+  ['第九部','護理人員投入為主之診療項目',''],
+];
+function catOf(chap){
+  if(!chap)return ['',''];
+  for(const [k,g,c] of CATS)if(chap.startsWith(k))return [g,c];
+  return [chap.slice(0,3),''];
+}
 function build(db){
   DB=db;const today=todayRoc();
   items=db.rows.map((r,i)=>{
     const [s,e]=String(r[4]||'').split('～');
     const it={i,code:r[0],name:r[1],en:r[2],memo:r[3]>=0?db.memos[r[3]]:'',range:r[4],start:s||'',end:e||'',
       pts:r[5],chap:r[6]>=0?db.chaps[r[6]]:''};
-    it.part=it.chap?it.chap.slice(0,3):'';
+    const cg=catOf(it.chap);it.part=cg[0];it.cat=cg[1];
     it.ncode=norm(it.code);
     it.hay=it.ncode+'\n'+norm(it.name)+'\n'+norm(it.en);
     it.nmemo=null;
@@ -423,8 +454,8 @@ function build(db){
     return it;
   });
   codeMap=new Map();items.forEach(x=>{const k=x.code.toUpperCase();if(!codeMap.has(k))codeMap.set(k,[]);codeMap.get(k).push(x)});
-  const ZH='一二三四五六七八九十';
-  const parts=[...new Set(db.chaps.map(c=>c.slice(0,3)))].sort((a,b)=>ZH.indexOf(a[1])-ZH.indexOf(b[1]));
+  const order=[...new Set(CATS.map(c=>c[1]))];
+  const parts=[...new Set(items.map(x=>x.part).filter(Boolean))].sort((a,b)=>{const i=order.indexOf(a),j=order.indexOf(b);return (i<0?99:i)-(j<0?99:j)||a.localeCompare(b)});
   const chips=[['','全部'],['★','收藏'],['◷','最近'],...parts.map(p=>[p,p])];
   if(items.some(x=>!x.chap))chips.push(['-','其他']);
   $('chips').innerHTML=chips.map(([v,t])=>`<button class="chip" type="button" data-part="${esc(v)}" aria-pressed="${v===st.part}">${esc(t)}</button>`).join('');
@@ -432,16 +463,14 @@ function build(db){
   run();
 }
 
+/* 大類底下若有細類（目前只有西醫），多顯示一列細類按鈕 */
 function fillChap(){
-  const sel=$('chap');
-  if(!st.part||st.part==='★'||st.part==='◷'||st.part==='-'){sel.hidden=true;st.chap='';return}
-  const zn=t=>{if(!t)return 0;const Z='一二三四五六七八九';if(t==='十')return 10;if(t[0]==='十')return 10+Z.indexOf(t[1])+1;
-    if(t[1]==='十')return (Z.indexOf(t[0])+1)*10+(t[2]?Z.indexOf(t[2])+1:0);return Z.indexOf(t[0])+1};
-  const key=c=>{const m=/部第(.+?)章(?:第(.+?)節)?/.exec(c)||[];return zn(m[1])*100+zn(m[2])};
-  const cs=DB.chaps.filter(c=>c.startsWith(st.part)).sort((x,y)=>key(x)-key(y));
-  if(cs.length<2){sel.hidden=true;st.chap='';return}
-  sel.innerHTML='<option value="">'+esc(st.part)+'全部</option>'+cs.map(c=>`<option value="${esc(c)}">${esc(c.slice(3))}</option>`).join('');
-  sel.value=st.chap;sel.hidden=false;
+  const row=$('chips2');
+  const order=CATS.filter(c=>c[1]===st.part&&c[2]).map(c=>c[2]);
+  const cs=st.part&&!'★◷-'.includes(st.part)?[...new Set(items.filter(x=>x.part===st.part&&x.cat).map(x=>x.cat))].sort((a,b)=>order.indexOf(a)-order.indexOf(b)):[];
+  if(cs.length<2){row.hidden=true;row.innerHTML='';st.chap='';return}
+  row.innerHTML=[['','全部'+st.part],...cs.map(c=>[c,c])].map(([v,t])=>`<button class="chip sm" type="button" data-cat="${esc(v)}" aria-pressed="${v===st.chap}">${esc(t)}</button>`).join('');
+  row.hidden=false;
 }
 
 function run(keep){
@@ -451,7 +480,7 @@ function run(keep){
   else if(st.part==='◷')out=recents.map(c=>pick(c)).filter(Boolean);
   else if(st.part==='-')out=out.filter(x=>!x.chap);
   else if(st.part)out=out.filter(x=>x.part===st.part);
-  if(st.chap)out=out.filter(x=>x.chap===st.chap);
+  if(st.chap)out=out.filter(x=>x.cat===st.chap);
   if(toks.length){
     out=out.filter(x=>{
       for(const t of toks){
@@ -599,6 +628,7 @@ function openItem(i,opt){
     </div>
     <dl class="card">
       <div class="row"><dt>支付價生效起迄</dt><dd>${esc(x.range)}${x.future?' <span class="tag warn">尚未生效</span>':''}</dd></div>
+      <div class="row"><dt>分類</dt><dd>${x.part?esc(x.part+(x.cat?'・'+x.cat:'')):'其他'}</dd></div>
       <div class="row"><dt>所屬章節</dt><dd>${x.chap?esc(x.chap):'健保署資料未列'}</dd></div>
     </dl>
     ${others.length?`<div class="sec">同代碼的其他生效期間</div><div class="memo">${others.map(o=>esc(o.range)+'　'+o.pts.toLocaleString()+' 點\n'+esc(o.name)).join('\n\n')}</div>`:''}
@@ -694,8 +724,8 @@ function saveBlob(blob,name){
 const stamp=()=>{const d=new Date();return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')};
 $('expBtn').addEventListener('click',()=>{
   if(!result.length)return;
-  const rows=result.map(x=>[x.code,x.name,x.en,x.pts,x.range,x.chap,notes[x.code]||'',x.memo]);
-  saveBlob(makeXlsx('收藏',['代碼','名稱','英文名稱','支付點數','生效起迄','所屬章節','我的註記','備註'],rows,[12,48,36,10,24,22,30,60]),'NHI-favorites-'+stamp()+'.xlsx');
+  const rows=result.map(x=>[x.code,x.name,x.en,x.pts,x.range,x.part?x.part+(x.cat?'・'+x.cat:''):'其他',x.chap,notes[x.code]||'',x.memo]);
+  saveBlob(makeXlsx('收藏',['代碼','名稱','英文名稱','支付點數','生效起迄','分類','所屬章節','我的註記','備註'],rows,[12,48,36,10,24,22,22,30,60]),'NHI-favorites-'+stamp()+'.xlsx');
   toast('已匯出 '+rows.length+' 筆');
 });
 
@@ -716,11 +746,24 @@ function renderMulti(){
   if(!multi.length){$('mOut').innerHTML='<div class="empty">貼上代碼後，這裡會列出每一筆的名稱、點數和合計。<br>代碼不用打完整，例如打 28016 就會找到 28016C。</div>';return}
   const found=multi.filter(e=>e.item),pend=multi.filter(e=>!e.item&&e.cands.length).length,miss=multi.length-found.length-pend;
   const total=found.reduce((a,e)=>a+e.item.pts,0);
-  $('mOut').innerHTML=`<div class="total"><span>${found.length} 筆${pend?`，${pend} 筆待選`:''}${miss?`，${miss} 筆查不到`:''}</span><span><b>${total.toLocaleString()}</b><small>點</small></span></div>`+
+  /* 備註互相提到：某一筆的備註裡出現清單中另一筆的代碼（常見於「不得同時申報」） */
+  const inList=new Set(found.map(e=>e.item.code.toUpperCase()));
+  let cross=0;
+  found.forEach(e=>{
+    const self=e.item.code.toUpperCase();
+    e.refs=e.item.memo?[...new Set((norm(e.item.memo).toUpperCase().match(/[A-Z0-9]+/g)||[]).filter(t=>t!==self&&t.length>=4&&inList.has(t)))]:[];
+    if(e.refs.length)cross++;
+  });
+  const showMemo=store.get('nhi.multiMemo',false);
+  $('mOut').innerHTML=`<div class="tools" style="padding:.6rem .2rem 0"><label><input type="checkbox" id="mMemo"${showMemo?' checked':''}>顯示每一筆的備註</label></div>
+    ${cross?`<div class="mrow pend" style="display:block"><span class="name">有 ${cross} 筆的備註提到清單裡的其他代碼，請確認能不能同時申報。</span></div>`:''}
+    <div class="total"><span>${found.length} 筆${pend?`，${pend} 筆待選`:''}${miss?`，${miss} 筆查不到`:''}</span><span><b>${total.toLocaleString()}</b><small>點</small></span></div>`+
     multi.map((e,n)=>e.item?`<button class="mrow" type="button" data-i="${e.item.i}">
         <span class="code">${esc(e.item.code)}</span><span class="pts">${e.item.pts.toLocaleString()}<small>點</small></span>
         <span class="name">${esc(e.item.name)}</span>
         ${e.auto?`<span class="hint">輸入的是 ${esc(e.code)}</span>`:''}
+        ${e.refs.length?`<span class="meta"><span class="tag warn">備註提到清單中的 ${e.refs.map(esc).join('、')}</span></span>`:''}
+        ${(showMemo||e.refs.length)&&e.item.memo?`<span class="snip" style="white-space:pre-wrap">${esc(e.item.memo)}</span>`:showMemo?'<span class="hint">沒有備註</span>':''}
       </button>`:e.cands.length?`<div class="mrow pend"><span class="code">${esc(e.code)}</span><span class="pts"></span>
         <span class="name">符合 ${e.cands.length} 個代碼，請選一個：</span>
         <span class="cands">${e.cands.slice(0,12).map(c=>{const t=pick(c);return `<button type="button" class="cand" data-n="${n}" data-code="${esc(c)}"><b>${esc(c)}</b><i>${t?t.pts.toLocaleString()+' 點':''}</i><span>${esc(t?t.name:'')}</span></button>`}).join('')}${e.cands.length>12?`<span class="hint">還有 ${e.cands.length-12} 個，請多打幾碼</span>`:''}</span>
@@ -735,7 +778,7 @@ function chooseCand(n,code){
   }
   $('mIn').value=parts.join('');renderMulti();
 }
-function multiRows(){return multi.map(e=>e.item?[e.item.code,e.item.name,e.item.pts,e.item.range]:[e.code,e.cands.length?'符合多個代碼，尚未選擇':'查不到這個代碼','',''])}
+function multiRows(){return multi.map(e=>e.item?[e.item.code,e.item.name,e.item.pts,e.item.range,e.item.memo||'']:[e.code,e.cands.length?'符合多個代碼，尚未選擇':'查不到這個代碼','','',''])}
 const multiTotal=()=>multi.filter(e=>e.item).reduce((a,e)=>a+e.item.pts,0);
 let mTimer;
 $('mIn').addEventListener('input',()=>{clearTimeout(mTimer);mTimer=setTimeout(renderMulti,200)});
@@ -743,15 +786,17 @@ $('multiBtn').addEventListener('click',()=>{$('mIn').value=store.get('nhi.multi'
 $('mClear').addEventListener('click',()=>{$('mIn').value='';renderMulti();$('mIn').focus()});
 $('mCopy').addEventListener('click',async()=>{
   if(!multi.length){toast('還沒有代碼');return}
-  const text=[['代碼','名稱','支付點數','生效起迄'],...multiRows(),['合計','',multiTotal(),'']].map(r=>r.join('\t')).join('\n');
+  const text=[['代碼','名稱','支付點數','生效起迄','備註'],...multiRows(),['合計','',multiTotal(),'','']].map(r=>r.map(v=>String(v).replace(/\s+/g,' ')).join('\t')).join('\n');
   toast(await copyText(text)?'已複製，可直接貼到 Excel':'無法複製');
 });
 $('mXlsx').addEventListener('click',()=>{
   if(!multi.length){toast('還沒有代碼');return}
-  saveBlob(makeXlsx('多筆查詢',['代碼','名稱','支付點數','生效起迄'],[...multiRows(),['合計','',multiTotal(),'']],[12,48,12,24]),'NHI-multi-'+stamp()+'.xlsx');
+  saveBlob(makeXlsx('多筆查詢',['代碼','名稱','支付點數','生效起迄','備註'],[...multiRows(),['合計','',multiTotal(),'','']],[12,48,12,24,80]),'NHI-multi-'+stamp()+'.xlsx');
   toast('已匯出 '+multi.length+' 筆');
 });
 $('mOut').addEventListener('click',e=>{
+  if(e.target.id==='mMemo'){store.set('nhi.multiMemo',e.target.checked);renderMulti();return}
+  if(e.target.closest('label'))return;
   const c=e.target.closest('.cand');if(c){chooseCand(+c.dataset.n,c.dataset.code);return}
   const b=e.target.closest('.mrow[data-i]');if(!b)return;
   if(isWide())$('multi').close();
@@ -846,10 +891,15 @@ $('clear').addEventListener('click',()=>{$('q').value='';st.q='';$('searchBox').
 $('chips').addEventListener('click',e=>{
   const b=e.target.closest('.chip');if(!b)return;
   st.part=b.dataset.part;st.chap='';
-  document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));
+  $('chips').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));
   fillChap();run();
 });
-$('chap').addEventListener('change',e=>{st.chap=e.target.value;run()});
+$('chips2').addEventListener('click',e=>{
+  const b=e.target.closest('.chip');if(!b)return;
+  st.chap=b.dataset.cat;
+  $('chips2').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));
+  run();
+});
 $('sort').addEventListener('change',e=>{st.sort=e.target.value;run()});
 $('memo').addEventListener('change',e=>{st.memo=e.target.checked;run()});
 document.querySelector('main').addEventListener('click',async e=>{
