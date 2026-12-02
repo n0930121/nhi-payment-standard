@@ -23,10 +23,11 @@
     try{
       var d=document.documentElement,k=LV[lv()];
       var lw=Math.max(d.clientWidth||0,window.innerWidth||0),lh=window.innerHeight||d.clientHeight||0;
-      /* 橫放時要拿螢幕的長邊來比，否則會把正常的橫向畫面誤判成「電腦版寬版面」而把字放得很大 */
-      var land=lw>lh;
-      var sw=land?Math.max(screen.width||0,screen.height||0)||1e9:Math.min(screen.width||1e9,screen.height||1e9,window.outerWidth||1e9);
-      if(navigator.maxTouchPoints>0&&Math.min(screen.width||1e9,screen.height||1e9)<=600&&lw>sw*1.25)k=k*lw/sw;
+      /* 「電腦版寬版面」保護：手機直放、版面寬度卻有 900 以上（正常手機直放不會這麼寬）時，等比放大字級。
+         只用螢幕尺寸判斷，不用 outerWidth：從其他 APP 點連結開啟時，視窗還在展開，outerWidth 會暫時很小，
+         曾因此把字放大成兩三倍，要重新整理才恢復。橫放一律不啟用。 */
+      var sw=Math.min(screen.width||1e9,screen.height||1e9);
+      if(navigator.maxTouchPoints>0&&lw<lh&&sw<=600&&lw>=900&&lw>sw*1.25)k=k*Math.min(lw/sw,4);
       d.style.fontSize=(16*k)+'px';
       d.classList.toggle('wide',lw>=640&&lw/(16*k)>=36&&lh/(16*k)>=30);
     }catch(e){}
@@ -47,6 +48,9 @@
   look();if(mq){if(mq.addEventListener)mq.addEventListener('change',look);else if(mq.addListener)mq.addListener(look)}
   window.__look={get:look,set:function(k,v){try{localStorage.setItem('nhi.'+k,v)}catch(e){}return look()}};
   fit();window.addEventListener('resize',fit);
+  /* 開啟當下量到的尺寸可能還不穩定，畫面顯示後再量幾次 */
+  window.addEventListener('pageshow',fit);document.addEventListener('visibilitychange',fit);
+  setTimeout(fit,300);setTimeout(fit,1200);
   window.__font={fit:fit,lv:lv,names:NAME,set:function(n){try{localStorage.setItem('nhi.font',String(n))}catch(e){}fit()},next:function(){var n=(lv()+1)%LV.length;try{localStorage.setItem('nhi.font',String(n))}catch(e){}fit();return NAME[n]}};
 })();
 </script>
@@ -268,6 +272,13 @@ html[data-style=minimal] .tools label:has(input:checked),html[data-style=paper] 
 @keyframes sheet-in{from{opacity:0;transform:translateY(.6rem)}}
 dialog:modal .sheet{animation:sheet-in .18s ease-out}
 @media (prefers-reduced-motion: reduce){dialog:modal .sheet{animation:none}}
+/* 按下去的回饋 */
+:is(.btn,.tbtn,.chip,.icon-btn,.asof,.seg button,.sw button,.cand,.fab,.clink){transition:transform .08s ease-out,filter .08s ease-out}
+:is(.btn,.tbtn,.chip,.icon-btn,.asof,.seg button,.sw button,.cand,.fab,.clink):active{transform:scale(.95);filter:brightness(.88)}
+:is(.item,.mrow[data-i],.mrow[data-near]):active{filter:brightness(.92)}
+html[data-mode=dark] :is(.btn,.tbtn,.chip,.icon-btn,.asof,.seg button,.sw button,.cand,.fab,.clink):active{filter:brightness(1.35)}
+html[data-mode=dark] :is(.item,.mrow[data-i],.mrow[data-near]):active{filter:brightness(1.25)}
+@media (prefers-reduced-motion: reduce){:is(.btn,.tbtn,.chip,.icon-btn,.asof,.seg button,.sw button,.cand,.fab,.clink){transition:none}}
 /* ---------- 進階功能 ---------- */
 .item .code{display:inline-flex;align-items:center;gap:.35rem}
 .item .code svg{width:.85rem;height:.85rem;opacity:.55;stroke-width:2}
@@ -332,7 +343,7 @@ html.wide .item.sel{box-shadow:inset 0 0 0 .14rem var(--pri-mid)}
 .about ol{font-size:.95rem;padding-left:1.5rem;margin:.4rem 0}
 .about a{color:var(--pri)}
 .about .diag{font-size:.75rem;color:var(--sub);overflow-wrap:anywhere}
-.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 5rem);transform:translateX(-50%);
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 5.5rem);box-shadow:0 .3rem 1rem rgba(0,0,0,.3);font-weight:600;transform:translateX(-50%);
   background:var(--ink);color:var(--bg);padding:.55rem 1.1rem;border-radius:1.5rem;font-size:.9rem;opacity:0;
   transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}
 .toast.on{opacity:.95}
@@ -460,7 +471,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='26';
+const APP_VER='27';
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
@@ -476,7 +487,11 @@ function pick(code){
 function addRecent(code){recents=[code,...recents.filter(c=>c!==code)].slice(0,20);store.set('nhi.recent',recents)}
 const st={q:'',part:'',chap:'',sort:'',memo:false};
 
-function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2200)}
+function toast(msg){const t=$('toast');
+  /* 整頁視窗（明細、多筆查詢、關於…）開著時會蓋住一般內容，提示訊息要放進最上層的視窗裡才看得到 */
+  const top=[...document.querySelectorAll('dialog[open]')].filter(d=>d.matches(':modal')).pop()||document.body;
+  if(t.parentNode!==top)top.appendChild(t);
+  t.textContent=msg;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2200)}
 
 /* 民國日期 "110.03.01" → 可比較的數字 1100301 */
 const rocNum=s=>{const m=/^(\d+)\.(\d+)\.(\d+)$/.exec(s||'');return m?(+m[1])*10000+(+m[2])*100+(+m[3]):0};
@@ -970,7 +985,9 @@ function showAbout(){
     <div class="sec">安裝到手機</div>
     <div class="memo">Android（Chrome）：右上角選單 →「加到主畫面」或「安裝應用程式」。
 Android（Samsung Internet）：下方選單 →「新增頁面至」→「主畫面」。
-iPhone（Safari）：下方分享鈕 →「加入主畫面」。</div>
+iPhone（Safari）：下方分享鈕 →「加入主畫面」。
+
+如果選單裡找不到安裝選項，通常是因為這個網頁是從別的 APP 裡打開的。請先按右上角「⋮」→「在 Chrome 中開啟」，再安裝。</div>
     <div class="sec">搜尋方式</div>
     <div class="memo">多個關鍵字用空白分隔，須同時符合；全形、半形、大小寫都可以。勾「也搜尋備註」會連備註內容一起找，沒輸入關鍵字時勾不勾都一樣。
 
@@ -985,7 +1002,7 @@ iPhone（Safari）：下方分享鈕 →「加入主畫面」。</div>
     <p class="diag">${esc(navigator.userAgent)}</p>`;
   openPage($('about'));
   $('chk').onclick=()=>checkUpdate(true);
-  $('bkOut').onclick=backupOut;$('bkIn').onclick=backupIn;
+  $('bkOut').onclick=backupOut;$('bkIn').onclick=()=>{toast('請選擇備份檔（NHI-backup-日期.json）');backupIn()};
 }
 
 /* ---------- 事件 ---------- */
@@ -1070,7 +1087,8 @@ function installHelp(){
     <div class="memo">下方「≡」選單 →「新增頁面至」→「主畫面」。</div>
     <div class="sec">iPhone・Safari</div>
     <div class="memo">下方分享鈕 →「加入主畫面」。</div>
-    <p>從 LINE、Facebook 等 APP 內開啟的網頁通常不能安裝，請先改用手機的瀏覽器開啟這個網址。</p>
+    <div class="sec">選單裡沒有安裝選項</div>
+    <div class="memo">從別的 APP（例如 LINE、Claude、Facebook）點連結打開的網頁，通常不能安裝。請按右上角「⋮」→「在 Chrome 中開啟」（或「以瀏覽器開啟」），在瀏覽器裡再安裝。</div>
     <p>如果主畫面上已經有這個 APP，就不用再安裝。</p>`;
   openPage($('about'));
 }
@@ -1114,6 +1132,7 @@ async function loadData(){
   checkUpdate(false);
 }
 async function checkUpdate(manual){
+  if(manual)toast('檢查中…');
   try{
     const v=await fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});
     if(v.app&&v.app!==APP_VER){
