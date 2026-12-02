@@ -244,7 +244,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='10';
+const APP_VER='11';
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
@@ -275,7 +275,7 @@ function build(db){
   const ZH='一二三四五六七八九十';
   const parts=[...new Set(db.chaps.map(c=>c.slice(0,3)))].sort((a,b)=>ZH.indexOf(a[1])-ZH.indexOf(b[1]));
   const chips=[['','全部'],['★','收藏'],...parts.map(p=>[p,p])];
-  if(items.some(x=>!x.chap))chips.push(['-','未列章節']);
+  if(items.some(x=>!x.chap))chips.push(['-','其他']);
   $('chips').innerHTML=chips.map(([v,t])=>`<button class="chip" type="button" data-part="${esc(v)}" aria-pressed="${v===st.part}">${esc(t)}</button>`).join('');
   $('asofText').textContent='資料 '+fmtDate(db.meta.fetchedAt);
   run();
