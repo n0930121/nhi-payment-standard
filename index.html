@@ -93,7 +93,7 @@ h1 span{font-weight:400;color:var(--sub);margin-left:.15em}
 .count{margin-left:auto;font-size:.8rem;color:var(--sub);font-variant-numeric:tabular-nums}
 
 /* ---------- 清單 ---------- */
-main{padding:.2rem 0 calc(env(safe-area-inset-bottom) + 1.75rem)}
+main.wrap{padding:.5rem 1rem calc(env(safe-area-inset-bottom) + 1.75rem)}
 .list{display:flex;flex-direction:column;gap:.6rem}
 .item{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.4rem .75rem;text-align:left;width:100%;
   background:var(--surface);border:0;border-radius:1.1rem;padding:.9rem 1rem;box-shadow:var(--shadow)}
@@ -154,7 +154,7 @@ html.wide main.wrap{margin:0;width:42%;padding-right:.4rem}
 html.wide #dlg{position:fixed;inset:var(--hh,10rem) 0 0 42%;width:auto;height:auto;max-width:none;margin:0;z-index:1}
 html.wide #dlg .sheet-head{padding-top:.2rem}
 html.wide #dlg .sheet-head [data-close]{display:none}
-html.wide .item.sel{box-shadow:0 0 0 .14rem var(--pri-mid)}
+html.wide .item.sel{box-shadow:inset 0 0 0 .14rem var(--pri-mid)}
 .about p{font-size:.95rem;margin:.7rem .3rem}
 .about ol{font-size:.95rem;padding-left:1.5rem;margin:.4rem 0}
 .about a{color:var(--pri)}
@@ -242,7 +242,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='8';
+const APP_VER='9';
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
