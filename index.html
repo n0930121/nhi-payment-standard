@@ -104,6 +104,7 @@ main.wrap{padding:.5rem 1rem calc(env(safe-area-inset-bottom) + 1.75rem)}
 .pts small{font-weight:400;font-size:.72rem;color:var(--sub);margin-left:.15rem}
 .name{grid-column:1/-1;font-size:1rem;line-height:1.5;overflow-wrap:anywhere}
 .en{grid-column:1/-1;font-size:.82rem;color:var(--sub);overflow-wrap:anywhere;margin-top:-.2rem}
+.snip{grid-column:1/-1;font-size:.85rem;color:var(--sub);background:var(--surface2);border-radius:.6rem;padding:.4rem .6rem;overflow-wrap:anywhere}
 .meta{grid-column:1/-1;display:flex;gap:.35rem;flex-wrap:wrap}
 .tag{font-size:.75rem;padding:.1rem .55rem;border-radius:.6rem;background:var(--blue-soft);color:var(--blue)}
 .tag.warn{background:var(--rose-soft);color:var(--rose)}
@@ -194,7 +195,7 @@ html.wide .item.sel{box-shadow:inset 0 0 0 .14rem var(--pri-mid)}
         <option value="desc">點數高→低</option>
         <option value="asc">點數低→高</option>
       </select>
-      <label><input type="checkbox" id="memo">含備註</label>
+      <label><input type="checkbox" id="memo">也搜尋備註</label>
       <span class="count" id="count"></span>
     </div>
   </div>
@@ -244,7 +245,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='11';
+const APP_VER='12';
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
@@ -319,7 +320,7 @@ function run(keep){
   result=out;shown=0;$('list').innerHTML='';
   $('count').textContent=out.length.toLocaleString()+' 筆';
   const em=$('empty');
-  if(!out.length){em.hidden=false;em.textContent=st.part==='★'&&!toks.length?'還沒有收藏。打開項目後按「收藏」就會出現在這裡。':'找不到符合的項目，試試較短的關鍵字，或勾選「含備註」。'}
+  if(!out.length){em.hidden=false;em.textContent=st.part==='★'&&!toks.length?'還沒有收藏。打開項目後按「收藏」就會出現在這裡。':'找不到符合的項目，試試較短的關鍵字，或勾選「也搜尋備註」。'}
   else em.hidden=true;
   run.toks=toks;more();
   window.scrollTo(0,0);
@@ -348,11 +349,24 @@ function more(){
     if(favs.has(x.code))tags.push('<span class="tag">★ 收藏</span>');
     if(x.future)tags.push(`<span class="tag warn">${esc(x.start)} 起生效</span>`);
     if(x.ending)tags.push(`<span class="tag warn">給付至 ${esc(x.end)}</span>`);
+    /* 勾了「也搜尋備註」且是靠備註內容找到的：在卡片上顯示備註中符合的那一段 */
+    let snip='';
+    if(st.memo&&toks.length&&x.memo){
+      if(x.nmemo===null)x.nmemo=norm(x.memo);
+      const t=toks.find(t=>!x.hay.includes(t)&&x.nmemo.includes(t));
+      if(t){
+        const flat=x.memo.replace(/\s+/g,' ');
+        let pos=norm(flat).length===flat.length?norm(flat).indexOf(t):-1;
+        const a=Math.max(0,pos-14);
+        snip=(a>0?'…':'')+flat.slice(a,a+60)+(a+60<flat.length?'…':'');
+      }
+    }
     return `<button class="item${String(x.i)===$('dlg').dataset.i&&isWide()?' sel':''}" type="button" data-i="${x.i}">
       <span class="code">${hl(x.code,toks)}</span>
       <span class="pts">${x.pts.toLocaleString()}<small>點</small></span>
       <span class="name">${hl(x.name,toks)}</span>
       ${x.en?`<span class="en">${hl(x.en,toks)}</span>`:''}
+      ${snip?`<span class="snip">備註：${hl(snip,toks)}</span>`:''}
       ${tags.length?`<span class="meta">${tags.join('')}</span>`:''}
     </button>`;
   }).join('');
@@ -450,7 +464,7 @@ function showAbout(){
 Android（Samsung Internet）：下方選單 →「新增頁面至」→「主畫面」。
 iPhone（Safari）：下方分享鈕 →「加入主畫面」。</div>
     <div class="sec">搜尋方式</div>
-    <div class="memo">多個關鍵字用空白分隔，須同時符合；全形、半形、大小寫都可以。勾「含備註」會連備註內容一起找。</div>
+    <div class="memo">多個關鍵字用空白分隔，須同時符合；全形、半形、大小寫都可以。勾「也搜尋備註」會連備註內容一起找，沒輸入關鍵字時勾不勾都一樣。</div>
     <div class="actions" style="padding:1rem 0 .5rem;border:0"><button class="btn" type="button" id="chk">檢查資料更新</button></div>
     <p class="diag">畫面資訊：版面 ${d.clientWidth}×${window.innerHeight}，螢幕 ${screen.width}×${screen.height}，外框 ${window.outerWidth}，倍率 ${window.devicePixelRatio}，字級 ${getComputedStyle(d).fontSize}，${window.matchMedia('(display-mode: standalone)').matches?'已安裝模式':'瀏覽器模式'}</p>
     <p class="diag">${esc(navigator.userAgent)}</p>`;

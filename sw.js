@@ -1,7 +1,7 @@
 /* 健保支付標準查詢 — 離線快取
    外殼（index.html 等）：有網路就拿新版，沒網路用快取。
    資料（data.json）：先用快取，新資料由頁面檢查 version.json 後寫入 nhi-data。 */
-const SHELL = 'nhi-shell-v11';
+const SHELL = 'nhi-shell-v12';
 const DATA = 'nhi-data';
 const SHELL_FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png'];
 
