@@ -107,6 +107,7 @@ mark{background:var(--mark);color:var(--mark-ink);border-radius:.2rem;padding:0 
 .more{height:1px}
 .banner{background:var(--sage-soft);color:var(--sage);border-radius:1.1rem;padding:.7rem .7rem .7rem 1rem;margin-bottom:.7rem;
   font-size:.9rem;display:flex;gap:.6rem;align-items:center;justify-content:space-between}
+.banner button.x{background:none;color:var(--sage);padding:0;width:2.2rem;display:flex;align-items:center;justify-content:center}
 .banner button{flex:none;height:2.2rem;padding:0 1rem;border-radius:1.1rem;border:0;background:var(--sage);color:var(--sage-ink);font-weight:600;font-size:.875rem}
 
 /* ---------- 明細／關於：整頁顯示，內容從最上面開始 ---------- */
@@ -185,7 +186,10 @@ dl{margin:0}
 <main class="wrap">
   <div class="banner" id="install" hidden>
     <span>安裝到主畫面，離線也能查</span>
-    <button type="button" id="installBtn">安裝</button>
+    <span style="display:flex;gap:.3rem;align-items:center">
+      <button type="button" id="installBtn">安裝</button>
+      <button type="button" id="installX" class="x" aria-label="不再顯示安裝提示"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </span>
   </div>
   <div class="list" id="list"></div>
   <div class="empty" id="empty" hidden></div>
@@ -396,6 +400,7 @@ $('dActions').addEventListener('click',async e=>{
 function showAbout(){
   const m=DB?DB.meta:{};
   const d=document.documentElement;
+  $('aTitle').textContent='關於這個 APP';
   $('aBody').innerHTML=`
     <div class="card">
       <div class="row"><dt>資料日期</dt><dd>${m.fetchedAt?esc(fmtDate(m.fetchedAt)):'—'}</dd></div>
@@ -406,11 +411,13 @@ function showAbout(){
     <p>這不是健保署官方 APP。資料是某一天抓下來的副本，支付標準調整後要等資料更新才會反映，申報請以健保署公告為準。</p>
     <div class="sec">安裝到手機</div>
     <div class="memo">Android（Chrome）：右上角選單 →「加到主畫面」或「安裝應用程式」。
+Android（Samsung Internet）：下方選單 →「新增頁面至」→「主畫面」。
 iPhone（Safari）：下方分享鈕 →「加入主畫面」。</div>
     <div class="sec">搜尋方式</div>
     <div class="memo">多個關鍵字用空白分隔，須同時符合；全形、半形、大小寫都可以。勾「含備註」會連備註內容一起找。</div>
     <div class="actions" style="padding:1rem 0 .5rem;border:0"><button class="btn" type="button" id="chk">檢查資料更新</button></div>
-    <p class="diag">畫面資訊：版面 ${d.clientWidth}×${window.innerHeight}，螢幕 ${screen.width}×${screen.height}，外框 ${window.outerWidth}，倍率 ${window.devicePixelRatio}，字級 ${getComputedStyle(d).fontSize}，${window.matchMedia('(display-mode: standalone)').matches?'已安裝模式':'瀏覽器模式'}</p>`;
+    <p class="diag">畫面資訊：版面 ${d.clientWidth}×${window.innerHeight}，螢幕 ${screen.width}×${screen.height}，外框 ${window.outerWidth}，倍率 ${window.devicePixelRatio}，字級 ${getComputedStyle(d).fontSize}，${window.matchMedia('(display-mode: standalone)').matches?'已安裝模式':'瀏覽器模式'}</p>
+    <p class="diag">${esc(navigator.userAgent)}</p>`;
   openPage($('about'));
   $('chk').onclick=()=>checkUpdate(true);
 }
@@ -446,8 +453,36 @@ window.addEventListener('scroll',()=>{if(window.innerHeight+window.scrollY>=docu
 /* ---------- 安裝 ---------- */
 let deferred=null;
 const standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!standalone)$('install').hidden=false});
-$('installBtn').addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$('install').hidden=true});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e});
+if(!standalone&&!store.get('nhi.noInstall',false))$('install').hidden=false;
+function installHelp(){
+  $('aTitle').textContent='安裝到手機';
+  $('aBody').innerHTML=`
+    <p>瀏覽器沒有跳出安裝視窗時，請用瀏覽器自己的選單安裝：</p>
+    <div class="sec">Android・Chrome</div>
+    <div class="memo">右上角「⋮」選單 →「加到主畫面」或「安裝應用程式」。</div>
+    <div class="sec">Android・Samsung Internet</div>
+    <div class="memo">下方「≡」選單 →「新增頁面至」→「主畫面」。</div>
+    <div class="sec">iPhone・Safari</div>
+    <div class="memo">下方分享鈕 →「加入主畫面」。</div>
+    <p>從 LINE、Facebook 等 APP 內開啟的網頁通常不能安裝，請先改用手機的瀏覽器開啟這個網址。</p>
+    <p>如果主畫面上已經有這個 APP，就不用再安裝。</p>`;
+  openPage($('about'));
+}
+$('installBtn').addEventListener('click',async()=>{
+  const ev=deferred;deferred=null;
+  if(!ev){installHelp();return}
+  let settled=false;
+  /* 有些瀏覽器呼叫後什麼都不顯示也不回報，1.5 秒沒結果就改顯示手動安裝方式 */
+  const t=setTimeout(()=>{if(!settled&&document.visibilityState==='visible'&&document.hasFocus())installHelp()},1500);
+  try{
+    await ev.prompt();
+    const c=await ev.userChoice;settled=true;clearTimeout(t);
+    if(c&&c.outcome==='accepted'){$('install').hidden=true;toast('安裝中，完成後會出現在主畫面')}
+    else toast('已取消安裝');
+  }catch(e){settled=true;clearTimeout(t);installHelp()}
+});
+$('installX').addEventListener('click',()=>{$('install').hidden=true;store.set('nhi.noInstall',true)});
 window.addEventListener('appinstalled',()=>{$('install').hidden=true});
 
 /* ---------- 資料載入與更新 ---------- */
