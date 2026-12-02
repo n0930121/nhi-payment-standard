@@ -170,6 +170,8 @@ mark{background:var(--mark);color:var(--mark-ink);border-radius:.2rem;padding:0 
 dialog{border:0;padding:0;margin:0 auto;inset:0;width:100%;max-width:47.5rem;height:100%;max-height:none;
   background:var(--bg);color:var(--ink);overflow:hidden}
 dialog::backdrop{background:var(--bg)}
+/* 手機系統導覽列（手勢橫線那一塊）：瀏覽器讓網頁畫到螢幕最底時，把那一塊塗成主題主色。沒有那一塊時高度是 0。 */
+body::after,dialog:modal::after{content:"";position:fixed;left:0;right:0;bottom:0;height:env(safe-area-inset-bottom,0px);background:var(--pri);pointer-events:none;z-index:50}
 .sheet{display:flex;flex-direction:column;height:100%}
 .sheet-head{display:flex;align-items:center;gap:.5rem;padding:calc(env(safe-area-inset-top) + .6rem) .75rem .6rem}
 .sheet-head strong{font-size:1.1rem}
@@ -490,7 +492,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='30';
+const APP_VER='31';
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
