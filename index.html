@@ -27,6 +27,7 @@
       var lw=Math.max(d.clientWidth||0,window.innerWidth||0);
       if(navigator.maxTouchPoints>0&&sw<=600&&lw>sw*1.25)k=k*lw/sw;
       d.style.fontSize=(16*k)+'px';
+      d.classList.toggle('wide',lw>=640&&lw/(16*k)>=36);
     }catch(e){}
   }
   fit();window.addEventListener('resize',fit);
@@ -147,6 +148,13 @@ dl{margin:0}
   display:flex;align-items:center;justify-content:center;gap:.35rem}
 .btn.primary{background:var(--pri);color:var(--pri-ink);font-weight:600}
 .btn.on svg{fill:currentColor}
+/* ---------- 寬螢幕（摺疊機展開、平板、電腦）：左清單、右明細 ---------- */
+html.wide header .wrap,html.wide main.wrap{max-width:none}
+html.wide main.wrap{margin:0;width:42%;padding-right:.4rem}
+html.wide #dlg{position:fixed;inset:var(--hh,10rem) 0 0 42%;width:auto;height:auto;max-width:none;margin:0;z-index:1}
+html.wide #dlg .sheet-head{padding-top:.2rem}
+html.wide #dlg .sheet-head [data-close]{display:none}
+html.wide .item.sel{box-shadow:0 0 0 .14rem var(--pri-mid)}
 .about p{font-size:.95rem;margin:.7rem .3rem}
 .about ol{font-size:.95rem;padding-left:1.5rem;margin:.4rem 0}
 .about a{color:var(--pri)}
@@ -234,7 +242,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='7';
+const APP_VER='8';
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
@@ -283,7 +291,7 @@ function fillChap(){
   sel.value=st.chap;sel.hidden=false;
 }
 
-function run(){
+function run(keep){
   const toks=norm(st.q).split(/[\s|]+/).filter(Boolean);
   let out=items;
   if(st.part==='★')out=out.filter(x=>favs.has(x.code));
@@ -313,6 +321,7 @@ function run(){
   else em.hidden=true;
   run.toks=toks;more();
   window.scrollTo(0,0);
+  if(isWide()&&!keep){if(out.length)openItem(out[0].i);else clearDetail()}
 }
 
 function hl(text,toks){
@@ -337,7 +346,7 @@ function more(){
     if(favs.has(x.code))tags.push('<span class="tag">★ 收藏</span>');
     if(x.future)tags.push(`<span class="tag warn">${esc(x.start)} 起生效</span>`);
     if(x.ending)tags.push(`<span class="tag warn">給付至 ${esc(x.end)}</span>`);
-    return `<button class="item" type="button" data-i="${x.i}">
+    return `<button class="item${String(x.i)===$('dlg').dataset.i&&isWide()?' sel':''}" type="button" data-i="${x.i}">
       <span class="code">${hl(x.code,toks)}</span>
       <span class="pts">${x.pts.toLocaleString()}<small>點</small></span>
       <span class="name">${hl(x.name,toks)}</span>
@@ -350,11 +359,28 @@ function more(){
 }
 
 /* ---------- 明細頁 ---------- */
+const isWide=()=>document.documentElement.classList.contains('wide');
 function openPage(d){
   if(d.open)return;
   $('q').blur();
   d.showModal();
   try{history.pushState({dlg:1},'')}catch(e){}
+}
+/* 明細：窄螢幕用整頁，寬螢幕固定顯示在右半邊 */
+function showDetail(){
+  const d=$('dlg');
+  if(isWide()){if(!d.open)d.show()}
+  else openPage(d);
+}
+function clearDetail(){
+  $('dlg').dataset.i='';$('dCode').textContent='';$('dActions').innerHTML='';
+  $('dBody').innerHTML='<div class="empty">沒有符合的項目</div>';
+  if(isWide()&&!$('dlg').open)$('dlg').show();
+}
+function markSel(i){
+  document.querySelectorAll('.item.sel').forEach(e=>e.classList.remove('sel'));
+  if(!isWide())return;
+  const el=document.querySelector('.item[data-i="'+i+'"]');if(el)el.classList.add('sel');
 }
 function openItem(i){
   const x=items[i];if(!x)return;
@@ -379,7 +405,7 @@ function openItem(i){
     <button class="btn" type="button" data-act="copy">複製代碼</button>
     <button class="btn" type="button" data-act="share">分享</button>`;
   $('dlg').dataset.i=i;$('dBody').scrollTop=0;
-  openPage($('dlg'));
+  markSel(i);showDetail();
 }
 
 async function copyText(t){
@@ -394,7 +420,7 @@ $('dActions').addEventListener('click',async e=>{
   if(b.dataset.act==='fav'){
     favs.has(x.code)?favs.delete(x.code):favs.add(x.code);
     store.set('nhi.favs',[...favs]);openItem(x.i);
-    const keep=window.scrollY;const n=shown;run();while(shown<n&&shown<result.length)more();window.scrollTo(0,keep);
+    const keep=window.scrollY;const n=shown;run(true);while(shown<n&&shown<result.length)more();window.scrollTo(0,keep);
     toast(favs.has(x.code)?'已加入收藏':'已取消收藏');
   }else if(b.dataset.act==='copy'){
     toast(await copyText(x.code)?'已複製 '+x.code:'無法複製，請手動選取');
@@ -449,13 +475,25 @@ $('sort').addEventListener('change',e=>{st.sort=e.target.value;run()});
 $('memo').addEventListener('change',e=>{st.memo=e.target.checked;run()});
 $('list').addEventListener('click',e=>{const b=e.target.closest('.item');if(b)openItem(+b.dataset.i)});
 $('asof').addEventListener('click',showAbout);
-$('fontBtn').addEventListener('click',()=>toast('字體：'+window.__font.next()));
+$('fontBtn').addEventListener('click',()=>{toast('字體：'+window.__font.next());syncMode()});
 document.querySelectorAll('dialog').forEach(d=>{
   d.addEventListener('click',e=>{if(e.target.closest('[data-close]'))d.close()});
   /* 手機的返回鍵可以關閉明細頁 */
   d.addEventListener('close',()=>{try{if(history.state&&history.state.dlg)history.back()}catch(e){}});
 });
-window.addEventListener('popstate',()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close())});
+window.addEventListener('popstate',()=>{document.querySelectorAll('dialog[open]').forEach(d=>{if(d.matches(':modal'))d.close()})});
+/* 摺疊／展開或改字體大小時，在整頁明細與右側明細之間切換 */
+let wasWide=isWide();
+function syncMode(){
+  const w=isWide();if(w===wasWide)return;wasWide=w;
+  const d=$('dlg'),cur=d.dataset.i;
+  if(d.open)d.close();
+  if(w){if(cur!==''&&cur!=null&&items[+cur])openItem(+cur);else if(result.length)openItem(result[0].i);else if(DB)clearDetail()}
+  else markSel(-1);
+}
+window.addEventListener('resize',syncMode);
+const setHH=()=>document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px');
+setHH();try{new ResizeObserver(setHH).observe(document.querySelector('header'))}catch(e){window.addEventListener('resize',setHH)}
 new IntersectionObserver(es=>{if(es[0].isIntersecting)more()},{rootMargin:'600px'}).observe($('more'));
 window.addEventListener('scroll',()=>{if(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-800)more()},{passive:true});
 
