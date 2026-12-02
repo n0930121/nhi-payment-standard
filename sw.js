@@ -1,14 +1,14 @@
 /* 健保支付標準查詢 — 離線快取
    外殼（index.html 等）：有網路就拿新版，沒網路用快取。
    資料（data.json）：先用快取，新資料由頁面檢查 version.json 後寫入 nhi-data。 */
-const SHELL = 'nhi-shell-v5';
+const SHELL = 'nhi-shell-v6';
 const DATA = 'nhi-data';
 const SHELL_FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const c = await caches.open(SHELL);
-    await c.addAll(SHELL_FILES);
+    await c.addAll(SHELL_FILES.map(u => new Request(u, { cache: 'reload' })));
     const d = await caches.open(DATA);
     const url = new URL('data.json', self.registration.scope).href;
     if (!(await d.match(url))) await d.add(url);
@@ -50,7 +50,8 @@ self.addEventListener('fetch', e => {
   e.respondWith((async () => {
     const c = await caches.open(SHELL);
     try {
-      const res = await fetch(req);
+      /* no-cache：每次都向伺服器確認，不用瀏覽器暫存的舊檔 */
+      const res = await fetch(req.url, { cache: 'no-cache' });
       if (res.ok) await c.put(req, res.clone());
       return res;
     } catch (err) {
