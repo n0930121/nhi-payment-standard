@@ -37,12 +37,13 @@
     var d=document.documentElement,th=get('nhi.theme','blue'),md=get('nhi.mode','auto');
     if(!BG[th])th='blue';
     var r=md==='light'||md==='dark'?md:(mq&&mq.matches?'dark':'light');
-    d.setAttribute('data-theme',th);d.setAttribute('data-mode',r);
+    var sy=get('nhi.style','card');if(sy!=='minimal'&&sy!=='paper')sy='card';
+    d.setAttribute('data-theme',th);d.setAttribute('data-mode',r);d.setAttribute('data-style',sy);
     var m=document.getElementById('tc');if(m)m.setAttribute('content',BG[th][r]);
-    return {theme:th,mode:md};
+    return {theme:th,mode:md,style:sy};
   }
   look();if(mq){if(mq.addEventListener)mq.addEventListener('change',look);else if(mq.addListener)mq.addListener(look)}
-  window.__look={get:look,set:function(k,v){try{localStorage.setItem(k==='theme'?'nhi.theme':'nhi.mode',v)}catch(e){}return look()}};
+  window.__look={get:look,set:function(k,v){try{localStorage.setItem('nhi.'+k,v)}catch(e){}return look()}};
   fit();window.addEventListener('resize',fit);
   window.__font={fit:fit,lv:lv,names:NAME,set:function(n){try{localStorage.setItem('nhi.font',String(n))}catch(e){}fit()},next:function(){var n=(lv()+1)%LV.length;try{localStorage.setItem('nhi.font',String(n))}catch(e){}fit();return NAME[n]}};
 })();
@@ -160,6 +161,43 @@ dl{margin:0}
   display:flex;align-items:center;justify-content:center;gap:.35rem}
 .btn.primary{background:var(--pri);color:var(--pri-ink);font-weight:600}
 .btn.on svg{fill:currentColor}
+/* ---------- 版面風格：極簡 ---------- */
+html[data-style=minimal] .list{gap:0;background:var(--surface);border-radius:1.25rem;overflow:hidden}
+html[data-style=minimal] .item{border-radius:0;box-shadow:none;background:transparent;padding:1rem 1.1rem;border-bottom:.0625rem solid var(--line)}
+html[data-style=minimal] .item:last-child{border-bottom:0}
+html[data-style=minimal] .item:active,html.wide[data-style=minimal] .item.sel{background:var(--surface2);box-shadow:none}
+html[data-style=minimal] .code{background:none;padding:0;color:var(--pri);font-weight:500;letter-spacing:.06em;font-size:.85rem}
+html[data-style=minimal] .sheet-head .code{font-size:1rem}
+html[data-style=minimal] .pts,html[data-style=minimal] .big{color:var(--ink)}
+html[data-style=minimal] .pts{font-weight:600;font-size:1.15rem}
+html[data-style=minimal] .chip,html[data-style=minimal] .asof,html[data-style=minimal] .tools select,html[data-style=minimal] .tbtn{background:none;box-shadow:inset 0 0 0 .0625rem var(--line)}
+html[data-style=minimal] .chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);box-shadow:none}
+html[data-style=minimal] .search input,html[data-style=minimal] .hero,html[data-style=minimal] .card,html[data-style=minimal] .memo,html[data-style=minimal] .note,html[data-style=minimal] .mrow,html[data-style=minimal] .seg button,html[data-style=minimal] .sw button,html[data-style=minimal] .btn,html[data-style=minimal] .icon-btn{box-shadow:none}
+html[data-style=minimal] .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+html[data-style=minimal] .btn.primary{background:var(--ink);color:var(--bg)}
+html[data-style=minimal] mark{background:none;color:var(--pri);font-weight:700;padding:0}
+html[data-style=minimal] h1{font-weight:600;letter-spacing:.12em;font-size:1.15rem}
+html[data-style=minimal] .clink{background:none;padding:0;text-decoration:underline;text-underline-offset:.2em}
+html[data-style=minimal] .total{background:var(--surface);color:var(--ink)}
+/* ---------- 版面風格：紙感 ---------- */
+html[data-style=paper] .item,html[data-style=paper] .hero,html[data-style=paper] .card,html[data-style=paper] .memo,html[data-style=paper] .note,html[data-style=paper] .mrow{box-shadow:none;border:.0625rem solid var(--line);border-radius:.9rem}
+html[data-style=paper] .item{padding:1rem 1.1rem}
+html.wide[data-style=paper] .item.sel{box-shadow:none;border-color:var(--pri-mid);background:var(--surface2)}
+html[data-style=paper] .code{background:none;padding:0;color:var(--sub);font-weight:500;letter-spacing:.08em;font-size:.82rem}
+html[data-style=paper] .sheet-head .code{font-size:1rem;color:var(--ink)}
+html[data-style=paper] .pts,html[data-style=paper] .big,html[data-style=paper] h1,html[data-style=paper] .hero h2,html[data-style=paper] .total b{font-family:"Noto Serif CJK TC","Noto Serif TC","Source Han Serif TC","Songti TC","PMingLiU",Georgia,serif}
+html[data-style=paper] .pts{font-weight:600;font-size:1.3rem}
+html[data-style=paper] h1{font-weight:600;letter-spacing:.1em}
+html[data-style=paper] .name{line-height:1.6}
+html[data-style=paper] .chip,html[data-style=paper] .asof,html[data-style=paper] .tools select,html[data-style=paper] .tbtn{background:none;border-radius:.6rem;box-shadow:inset 0 0 0 .0625rem var(--line)}
+html[data-style=paper] .chip[aria-pressed="true"]{background:var(--pri-soft);color:var(--pri);box-shadow:inset 0 0 0 .0625rem var(--pri-mid);font-weight:600}
+html[data-style=paper] .search input{box-shadow:none;border-radius:.9rem;border:.0625rem solid var(--line)}
+html[data-style=paper] .search input:focus{border-color:var(--pri-mid)}
+html[data-style=paper] .seg button,html[data-style=paper] .sw button,html[data-style=paper] .btn,html[data-style=paper] .icon-btn{box-shadow:inset 0 0 0 .0625rem var(--line);border-radius:.9rem}
+html[data-style=paper] .seg button[aria-pressed="true"],html[data-style=paper] .btn.primary{box-shadow:none}
+html[data-style=paper] .sw button[aria-pressed="true"]{box-shadow:inset 0 0 0 .14rem var(--pri-mid)}
+html[data-style=paper] mark{background:none;box-shadow:inset 0 -.45em 0 var(--mark);color:inherit;padding:0}
+html[data-style=paper] .total{border-radius:.9rem}
 /* ---------- 外觀設定 ---------- */
 .seg{display:flex;gap:.5rem;flex-wrap:wrap}
 .seg button{flex:1;min-width:4rem;height:3rem;border-radius:1.5rem;border:0;background:var(--surface);font-size:.95rem;box-shadow:var(--shadow)}
@@ -294,10 +332,12 @@ html.wide .item.sel{box-shadow:inset 0 0 0 .14rem var(--pri-mid)}
     <div class="seg" id="lMode"><button type="button" data-mode-set="auto">跟隨手機</button><button type="button" data-mode-set="light">亮色</button><button type="button" data-mode-set="dark">暗色</button></div>
     <div class="sec">色系</div>
     <div class="sw" id="lTheme"><button type="button" data-theme-set="blue"><i style="background:#7f95aa"></i>霧藍</button><button type="button" data-theme-set="green"><i style="background:#8fa08f"></i>鼠尾草綠</button><button type="button" data-theme-set="rose"><i style="background:#c09aa0"></i>乾燥玫瑰</button><button type="button" data-theme-set="tea"><i style="background:#b39f88"></i>奶茶</button><button type="button" data-theme-set="purple"><i style="background:#a199b8"></i>薰衣草紫</button></div>
+    <div class="sec">版面風格</div>
+    <div class="seg" id="lStyle"><button type="button" data-style-set="card">卡片</button><button type="button" data-style-set="minimal">極簡</button><button type="button" data-style-set="paper">紙感</button></div>
     <div class="sec">字體大小</div>
     <div class="seg" id="lFont"><button type="button" data-font-set="0">標準</button><button type="button" data-font-set="1">大</button><button type="button" data-font-set="2">特大</button><button type="button" data-font-set="3">最大</button></div>
     <div class="sec">預覽</div>
-    <div class="item" style="pointer-events:none"><span class="code">28016C</span><span class="pts">1,575<small>點</small></span><span class="name">上消化道泛內視鏡檢查</span><span class="en">Upper GI panendoscopy</span></div>
+    <div class="list"><div class="item" style="pointer-events:none"><span class="code">28016C</span><span class="pts">1,575<small>點</small></span><span class="name">上消化道泛內視鏡檢查</span><span class="en">Upper GI panendoscopy</span></div><div class="item" style="pointer-events:none"><span class="code">28017C</span><span class="pts">2,363<small>點</small></span><span class="name">大腸鏡<mark>檢查</mark></span><span class="en">Colonoscopy</span></div></div>
   </div>
 </div></dialog>
 
@@ -322,7 +362,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='15';
+const APP_VER='16';
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
@@ -518,7 +558,7 @@ function openItem(i,opt){
       ${x.en?`<div class="en">${esc(x.en)}</div>`:''}
     </div>
     <dl class="card">
-      <div class="row"><dt>生效起迄</dt><dd>${esc(x.range)}${x.future?' <span class="tag warn">尚未生效</span>':''}</dd></div>
+      <div class="row"><dt>支付價生效起迄</dt><dd>${esc(x.range)}${x.future?' <span class="tag warn">尚未生效</span>':''}</dd></div>
       <div class="row"><dt>所屬章節</dt><dd>${x.chap?esc(x.chap):'健保署資料未列'}</dd></div>
     </dl>
     ${others.length?`<div class="sec">同代碼的其他生效期間</div><div class="memo">${others.map(o=>esc(o.range)+'　'+o.pts.toLocaleString()+' 點\n'+esc(o.name)).join('\n\n')}</div>`:''}
@@ -656,6 +696,7 @@ function syncLook(){
   const l=window.__look.get(),f=String(window.__font.lv());
   document.querySelectorAll('[data-mode-set]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.modeSet===l.mode));
   document.querySelectorAll('[data-theme-set]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themeSet===l.theme));
+  document.querySelectorAll('[data-style-set]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.styleSet===l.style));
   document.querySelectorAll('[data-font-set]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fontSet===f));
 }
 function showLook(){syncLook();openPage($('look'))}
@@ -663,6 +704,7 @@ $('look').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.modeSet)window.__look.set('mode',b.dataset.modeSet);
   else if(b.dataset.themeSet)window.__look.set('theme',b.dataset.themeSet);
+  else if(b.dataset.styleSet){window.__look.set('style',b.dataset.styleSet);setHH()}
   else if(b.dataset.fontSet){window.__font.set(+b.dataset.fontSet);syncMode()}
   else return;
   syncLook();
