@@ -85,14 +85,14 @@ h1 span{font-weight:400;color:var(--sub);margin-left:.15em}
 .chip{flex:none;height:2.2rem;padding:0 .95rem;border-radius:1.1rem;border:0;background:var(--surface);
   font-size:.875rem;white-space:nowrap;color:var(--sub)}
 .chip[aria-pressed="true"]{background:var(--pri);color:var(--pri-ink);font-weight:600}
-.tools{display:flex;gap:.5rem;align-items:center;padding-bottom:.65rem;flex-wrap:wrap;border-bottom:.0625rem solid var(--line)}
+.tools{display:flex;gap:.5rem;align-items:center;padding-bottom:.65rem;flex-wrap:wrap}
 .tools select{height:2.1rem;border-radius:.65rem;border:0;background:var(--surface2);padding:0 .5rem;font-size:.85rem;max-width:100%}
 .tools label{display:flex;align-items:center;gap:.35rem;font-size:.85rem;color:var(--sub);height:2.1rem}
 .tools input[type=checkbox]{width:1.1rem;height:1.1rem;accent-color:var(--pri)}
 .count{margin-left:auto;font-size:.8rem;color:var(--sub);font-variant-numeric:tabular-nums}
 
 /* ---------- 清單 ---------- */
-main{padding:.8rem 0 calc(env(safe-area-inset-bottom) + 1.75rem)}
+main{padding:.2rem 0 calc(env(safe-area-inset-bottom) + 1.75rem)}
 .list{display:flex;flex-direction:column;gap:.6rem}
 .item{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.4rem .75rem;text-align:left;width:100%;
   background:var(--surface);border:0;border-radius:1.1rem;padding:.9rem 1rem;box-shadow:var(--shadow)}
@@ -234,7 +234,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='6';
+const APP_VER='7';
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
