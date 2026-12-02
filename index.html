@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>健保支付標準查詢</title>
+<meta name="description" content="健保醫療服務給付項目及支付標準離線查詢（非官方）">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="支付標準">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#0f6e64" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c1a19" media="(prefers-color-scheme: dark)">
+<style>
+:root{
+  --bg:#f3f6f5; --card:#ffffff; --ink:#14201f; --sub:#5b6b69; --line:#dfe6e4;
+  --brand:#0f6e64; --brand-ink:#ffffff; --soft:#e2f1ee; --soft-ink:#0b574f;
+  --warn:#9a5b00; --warn-bg:#fdf1d8; --mark:#ffe58a; --mark-ink:#14201f;
+  --shadow:0 1px 2px rgba(16,40,37,.06),0 4px 14px rgba(16,40,37,.05);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0c1413; --card:#15201f; --ink:#e8efee; --sub:#93a5a2; --line:#263432;
+    --brand:#3bb7a8; --brand-ink:#04201d; --soft:#173430; --soft-ink:#8fe0d4;
+    --warn:#f2c46b; --warn-bg:#3a2c0d; --mark:#6b5600; --mark-ink:#fff6cf;
+    --shadow:none;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.55 system-ui,-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+  overscroll-behavior-y:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+
+header{position:sticky;top:0;z-index:5;background:var(--bg);
+  padding-top:calc(env(safe-area-inset-top) + 10px);border-bottom:1px solid var(--line)}
+.title{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+h1{font-size:19px;margin:0;letter-spacing:.02em}
+.asof{font-size:12px;color:var(--sub);white-space:nowrap;background:none;border:0;padding:6px 0}
+.search{position:relative;margin:8px 0 10px}
+.search input{width:100%;height:48px;border-radius:12px;border:1.5px solid var(--line);
+  background:var(--card);padding:0 44px 0 14px;font-size:17px;outline:none}
+.search input:focus{border-color:var(--brand)}
+.search input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+.search .clear{position:absolute;right:4px;top:4px;width:40px;height:40px;border:0;background:none;
+  font-size:20px;color:var(--sub);display:none}
+.search.has .clear{display:block}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:0 16px 10px;margin:0 -16px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:36px;padding:0 14px;border-radius:18px;border:1.5px solid var(--line);
+  background:var(--card);font-size:14px;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--brand-ink);font-weight:600}
+.tools{display:flex;gap:8px;align-items:center;padding-bottom:10px;flex-wrap:wrap}
+.tools select{height:36px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);
+  padding:0 8px;font-size:14px;max-width:100%}
+.tools label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--sub);height:36px}
+.tools input[type=checkbox]{width:18px;height:18px;accent-color:var(--brand)}
+.count{margin-left:auto;font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
+
+main{padding:12px 0 calc(env(safe-area-inset-bottom) + 28px)}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{display:grid;grid-template-columns:1fr auto;gap:2px 12px;text-align:left;width:100%;
+  background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow)}
+.item:active{border-color:var(--brand)}
+.code{font:600 15px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--brand);letter-spacing:.02em}
+.pts{font-weight:700;font-size:17px;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.pts small{font-weight:400;font-size:12px;color:var(--sub);margin-left:2px}
+.name{grid-column:1/-1;font-size:15px;overflow-wrap:anywhere}
+.en{grid-column:1/-1;font-size:13px;color:var(--sub);overflow-wrap:anywhere}
+.meta{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.tag{font-size:12px;padding:1px 8px;border-radius:9px;background:var(--soft);color:var(--soft-ink)}
+.tag.warn{background:var(--warn-bg);color:var(--warn)}
+mark{background:var(--mark);color:var(--mark-ink);border-radius:3px;padding:0 1px}
+.empty{text-align:center;color:var(--sub);padding:48px 12px}
+.more{height:1px}
+.banner{background:var(--soft);color:var(--soft-ink);border-radius:12px;padding:10px 14px;margin-bottom:10px;
+  font-size:14px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.banner button{flex:none;height:34px;padding:0 12px;border-radius:10px;border:0;background:var(--brand);color:var(--brand-ink);font-weight:600;font-size:14px}
+
+dialog{border:0;padding:0;background:var(--card);color:var(--ink);width:100%;max-width:760px;
+  margin:auto auto 0;border-radius:20px 20px 0 0;max-height:88dvh;overflow:hidden}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.sheet{display:flex;flex-direction:column;max-height:88dvh}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px;gap:12px}
+.sheet-head .code{font-size:20px}
+.x{width:40px;height:40px;border-radius:20px;border:0;background:var(--soft);color:var(--soft-ink);font-size:18px;flex:none}
+.sheet-body{overflow:auto;padding:0 16px calc(env(safe-area-inset-bottom) + 20px);-webkit-overflow-scrolling:touch}
+.big{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
+.big small{font-size:14px;font-weight:400;color:var(--sub);margin-left:4px}
+.sheet h2{font-size:17px;margin:6px 0 2px;overflow-wrap:anywhere}
+dl{margin:14px 0 0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px}
+dt{color:var(--sub);white-space:nowrap}
+dd{margin:0;overflow-wrap:anywhere}
+.memo{margin-top:14px;background:var(--bg);border-radius:12px;padding:12px 14px;font-size:14.5px;white-space:pre-wrap;overflow-wrap:anywhere}
+.memo-h{font-size:13px;color:var(--sub);margin:16px 0 -8px}
+.actions{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.btn{flex:1;min-width:96px;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-size:15px}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink);font-weight:600}
+.about p{font-size:14.5px;margin:10px 0}
+.about ol{font-size:14.5px;padding-left:20px;margin:6px 0}
+.about a{color:var(--brand)}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);
+  background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:20px;font-size:14px;opacity:0;
+  transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}
+.toast.on{opacity:.95}
+@media (prefers-reduced-motion: reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="title">
+      <h1>健保支付標準查詢</h1>
+      <button class="asof" id="asof" type="button" aria-label="關於與資料日期">載入中…</button>
+    </div>
+    <div class="search" id="searchBox">
+      <input id="q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off"
+             spellcheck="false" placeholder="輸入代碼或名稱，空白分隔多個關鍵字" aria-label="搜尋診療項目">
+      <button class="clear" id="clear" type="button" aria-label="清除搜尋">✕</button>
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="篩選"></div>
+    <div class="tools">
+      <select id="chap" aria-label="章節" hidden></select>
+      <select id="sort" aria-label="排序">
+        <option value="">依代碼</option>
+        <option value="desc">點數高→低</option>
+        <option value="asc">點數低→高</option>
+      </select>
+      <label><input type="checkbox" id="memo">含備註</label>
+      <span class="count" id="count"></span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="banner" id="install" hidden>
+    <span>安裝到手機主畫面，離線也能查。</span>
+    <button type="button" id="installBtn">安裝</button>
+  </div>
+  <div class="list" id="list"></div>
+  <div class="empty" id="empty" hidden></div>
+  <div class="more" id="more"></div>
+</main>
+
+<dialog id="dlg" aria-labelledby="dCode"><div class="sheet">
+  <div class="sheet-head"><span class="code" id="dCode"></span><button class="x" type="button" data-close aria-label="關閉">✕</button></div>
+  <div class="sheet-body" id="dBody"></div>
+</div></dialog>
+
+<dialog id="about" aria-labelledby="aTitle"><div class="sheet">
+  <div class="sheet-head"><strong id="aTitle">關於這個 APP</strong><button class="x" type="button" data-close aria-label="關閉">✕</button></div>
+  <div class="sheet-body about" id="aBody"></div>
+</div></dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').normalize('NFKC').toLowerCase();
+const store={
+  get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+const PAGE=60;
+let DB=null, items=[], result=[], shown=0;
+let favs=new Set(store.get('nhi.favs',[]));
+const st={q:'',part:'',chap:'',sort:'',memo:false};
+
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2200)}
+
+/* 民國日期 "110.03.01" → 可比較的數字 1100301 */
+const rocNum=s=>{const m=/^(\d+)\.(\d+)\.(\d+)$/.exec(s||'');return m?(+m[1])*10000+(+m[2])*100+(+m[3]):0};
+function todayRoc(){const d=new Date();return (d.getFullYear()-1911)*10000+(d.getMonth()+1)*100+d.getDate()}
+function fmtDate(iso){const d=new Date(iso);if(isNaN(d))return '';
+  return (d.getFullYear()-1911)+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0')}
+
+function build(db){
+  DB=db;const today=todayRoc();
+  items=db.rows.map((r,i)=>{
+    const [s,e]=String(r[4]||'').split('～');
+    const it={i,code:r[0],name:r[1],en:r[2],memo:r[3]>=0?db.memos[r[3]]:'',range:r[4],start:s||'',end:e||'',
+      pts:r[5],chap:r[6]>=0?db.chaps[r[6]]:''};
+    it.part=it.chap?it.chap.slice(0,3):'';
+    it.ncode=norm(it.code);
+    it.hay=it.ncode+'\n'+norm(it.name)+'\n'+norm(it.en);
+    it.nmemo=null;
+    it.future=rocNum(it.start)>today;
+    it.ending=it.end&&!it.end.startsWith('999');
+    return it;
+  });
+  const ZH='一二三四五六七八九十';
+  const parts=[...new Set(db.chaps.map(c=>c.slice(0,3)))].sort((a,b)=>ZH.indexOf(a[1])-ZH.indexOf(b[1]));
+  const chips=[['','全部'],['★','收藏'],...parts.map(p=>[p,p])];
+  if(items.some(x=>!x.chap))chips.push(['-','未列章節']);
+  $('chips').innerHTML=chips.map(([v,t])=>`<button class="chip" type="button" data-part="${esc(v)}" aria-pressed="${v===st.part}">${esc(t)}</button>`).join('');
+  $('asof').textContent='資料 '+fmtDate(db.meta.fetchedAt)+' ⓘ';
+  run();
+}
+
+function fillChap(){
+  const sel=$('chap');
+  if(!st.part||st.part==='★'||st.part==='-'){sel.hidden=true;st.chap='';return}
+  const zn=t=>{if(!t)return 0;const Z='一二三四五六七八九';if(t==='十')return 10;if(t[0]==='十')return 10+Z.indexOf(t[1])+1;
+    if(t[1]==='十')return (Z.indexOf(t[0])+1)*10+(t[2]?Z.indexOf(t[2])+1:0);return Z.indexOf(t[0])+1};
+  const key=c=>{const m=/部第(.+?)章(?:第(.+?)節)?/.exec(c)||[];return zn(m[1])*100+zn(m[2])};
+  const cs=DB.chaps.filter(c=>c.startsWith(st.part)).sort((x,y)=>key(x)-key(y));
+  if(cs.length<2){sel.hidden=true;st.chap='';return}
+  sel.innerHTML='<option value="">'+esc(st.part)+'全部</option>'+cs.map(c=>`<option value="${esc(c)}">${esc(c.slice(3))}</option>`).join('');
+  sel.value=st.chap;sel.hidden=false;
+}
+
+function run(){
+  const toks=norm(st.q).split(/[\s|]+/).filter(Boolean);
+  let out=items;
+  if(st.part==='★')out=out.filter(x=>favs.has(x.code));
+  else if(st.part==='-')out=out.filter(x=>!x.chap);
+  else if(st.part)out=out.filter(x=>x.part===st.part);
+  if(st.chap)out=out.filter(x=>x.chap===st.chap);
+  if(toks.length){
+    out=out.filter(x=>{
+      for(const t of toks){
+        if(x.hay.includes(t))continue;
+        if(st.memo){if(x.nmemo===null)x.nmemo=norm(x.memo);if(x.nmemo.includes(t))continue}
+        return false;
+      }
+      return true;
+    });
+  }
+  if(st.sort){const k=st.sort==='asc'?1:-1;out=out.slice().sort((a,b)=>k*(a.pts-b.pts)||a.i-b.i)}
+  else if(toks.length){
+    const t0=toks[0];
+    const rank=x=>x.ncode===t0?0:x.ncode.startsWith(t0)?1:x.ncode.includes(t0)?2:3;
+    out=out.map(x=>[rank(x),x]).sort((a,b)=>a[0]-b[0]||a[1].i-b[1].i).map(p=>p[1]);
+  }
+  result=out;shown=0;$('list').innerHTML='';
+  $('count').textContent=out.length.toLocaleString()+' 筆';
+  const em=$('empty');
+  if(!out.length){em.hidden=false;em.textContent=st.part==='★'&&!toks.length?'還沒有收藏。打開項目後按「收藏」就會出現在這裡。':'找不到符合的項目，試試較短的關鍵字，或勾選「含備註」。'}
+  else em.hidden=true;
+  run.toks=toks;more();
+  window.scrollTo(0,0);
+}
+
+function hl(text,toks){
+  if(!toks.length||!text)return esc(text);
+  const n=norm(text);
+  if(n.length!==text.length)return esc(text); /* NFKC 改變長度時不標示，避免錯位 */
+  const marks=new Uint8Array(text.length);
+  for(const t of toks){let p=0;while((p=n.indexOf(t,p))>=0){marks.fill(1,p,p+t.length);p+=t.length}}
+  let h='',on=false,buf='';
+  for(let i=0;i<text.length;i++){
+    if(!!marks[i]!==on){h+=on?'<mark>'+esc(buf)+'</mark>':esc(buf);buf='';on=!on}
+    buf+=text[i];
+  }
+  return h+(on?'<mark>'+esc(buf)+'</mark>':esc(buf));
+}
+
+function more(){
+  if(shown>=result.length)return;
+  const toks=run.toks||[];
+  const html=result.slice(shown,shown+PAGE).map(x=>{
+    const tags=[];
+    if(favs.has(x.code))tags.push('<span class="tag">★ 收藏</span>');
+    if(x.future)tags.push(`<span class="tag warn">${esc(x.start)} 起生效</span>`);
+    if(x.ending)tags.push(`<span class="tag warn">給付至 ${esc(x.end)}</span>`);
+    return `<button class="item" type="button" data-i="${x.i}">
+      <span class="code">${hl(x.code,toks)}</span>
+      <span class="pts">${x.pts.toLocaleString()}<small>點</small></span>
+      <span class="name">${hl(x.name,toks)}</span>
+      ${x.en?`<span class="en">${hl(x.en,toks)}</span>`:''}
+      ${tags.length?`<span class="meta">${tags.join('')}</span>`:''}
+    </button>`;
+  }).join('');
+  $('list').insertAdjacentHTML('beforeend',html);
+  shown+=PAGE;
+}
+
+function openItem(i){
+  const x=items[i];if(!x)return;
+  $('dCode').textContent=x.code;
+  const others=items.filter(o=>o.code===x.code&&o.i!==x.i);
+  const fav=favs.has(x.code);
+  $('dBody').innerHTML=`
+    <div class="big">${x.pts.toLocaleString()}<small>點</small></div>
+    <h2>${esc(x.name)}</h2>
+    ${x.en?`<div class="en">${esc(x.en)}</div>`:''}
+    <dl>
+      <dt>支付價生效起迄</dt><dd>${esc(x.range)}${x.future?' <span class="tag warn">尚未生效</span>':''}</dd>
+      <dt>所屬章節</dt><dd>${x.chap?esc(x.chap):'（健保署資料未列）'}</dd>
+    </dl>
+    ${others.length?`<div class="memo-h">同代碼的其他生效期間</div><div class="memo">${others.map(o=>esc(o.range)+'　'+o.pts.toLocaleString()+' 點　'+esc(o.name)).join('\n')}</div>`:''}
+    ${x.memo?`<div class="memo-h">備註</div><div class="memo">${esc(x.memo)}</div>`:''}
+    <div class="actions">
+      <button class="btn primary" type="button" data-act="fav">${fav?'★ 取消收藏':'☆ 收藏'}</button>
+      <button class="btn" type="button" data-act="copy">複製代碼</button>
+      <button class="btn" type="button" data-act="share">分享</button>
+    </div>`;
+  $('dBody').dataset.i=i;$('dBody').scrollTop=0;
+  if(!$('dlg').open)$('dlg').showModal();
+}
+
+async function copyText(t){
+  try{await navigator.clipboard.writeText(t);return true}catch(e){}
+  try{const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';
+    document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return ok}catch(e){return false}
+}
+
+$('dBody').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const x=items[+$('dBody').dataset.i];
+  if(b.dataset.act==='fav'){
+    favs.has(x.code)?favs.delete(x.code):favs.add(x.code);
+    store.set('nhi.favs',[...favs]);openItem(x.i);
+    const keep=window.scrollY;const n=shown;run();while(shown<n)more();window.scrollTo(0,keep);
+  }else if(b.dataset.act==='copy'){
+    toast(await copyText(x.code)?'已複製 '+x.code:'無法複製，請手動選取');
+  }else if(b.dataset.act==='share'){
+    const text=`${x.code}　${x.name}\n支付點數：${x.pts.toLocaleString()} 點\n生效起迄：${x.range}`+(x.memo?`\n備註：${x.memo}`:'');
+    if(navigator.share){try{await navigator.share({title:x.code,text})}catch(e){}}
+    else toast(await copyText(text)?'已複製內容':'無法複製');
+  }
+});
+
+function showAbout(){
+  const m=DB?DB.meta:{};
+  $('aBody').innerHTML=`
+    <p><strong>資料日期：</strong>${m.fetchedAt?esc(fmtDate(m.fetchedAt)):'—'}（共 ${m.count?m.count.toLocaleString():'—'} 筆，範圍：${esc(m.scope||'')}）</p>
+    <p><strong>資料來源：</strong><a href="https://info.nhi.gov.tw/INAE5000/INAE5001S01" target="_blank" rel="noopener">健保署「支付標準查詢」</a>。</p>
+    <p>這不是健保署官方 APP。資料是某一天抓下來的副本，支付標準調整後要等資料更新才會反映，申報請以健保署公告為準。</p>
+    <p><strong>安裝到手機</strong></p>
+    <ol><li>Android（Chrome）：右上角選單 →「加到主畫面」或「安裝應用程式」。</li>
+    <li>iPhone（Safari）：下方分享鈕 →「加入主畫面」。</li></ol>
+    <p><strong>搜尋方式：</strong>多個關鍵字用空白分隔，須同時符合；全形、半形、大小寫都可以。勾「含備註」會連備註內容一起找。</p>
+    <div class="actions"><button class="btn" type="button" id="chk">檢查資料更新</button></div>`;
+  $('about').showModal();
+  $('chk').onclick=()=>checkUpdate(true);
+}
+
+/* ---------- 事件 ---------- */
+let timer;
+$('q').addEventListener('input',e=>{
+  st.q=e.target.value;$('searchBox').classList.toggle('has',!!st.q);
+  clearTimeout(timer);timer=setTimeout(run,120);
+});
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
+$('clear').addEventListener('click',()=>{$('q').value='';st.q='';$('searchBox').classList.remove('has');run();$('q').focus()});
+$('chips').addEventListener('click',e=>{
+  const b=e.target.closest('.chip');if(!b)return;
+  st.part=b.dataset.part;st.chap='';
+  document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));
+  fillChap();run();
+});
+$('chap').addEventListener('change',e=>{st.chap=e.target.value;run()});
+$('sort').addEventListener('change',e=>{st.sort=e.target.value;run()});
+$('memo').addEventListener('change',e=>{st.memo=e.target.checked;run()});
+$('list').addEventListener('click',e=>{const b=e.target.closest('.item');if(b)openItem(+b.dataset.i)});
+$('asof').addEventListener('click',showAbout);
+document.querySelectorAll('dialog').forEach(d=>{
+  d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-close]'))d.close()});
+});
+new IntersectionObserver(es=>{if(es[0].isIntersecting)more()},{rootMargin:'600px'}).observe($('more'));
+window.addEventListener('scroll',()=>{if(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-800)more()},{passive:true});
+
+/* ---------- 安裝 ---------- */
+let deferred=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('install').hidden=false});
+$('installBtn').addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$('install').hidden=true});
+window.addEventListener('appinstalled',()=>{$('install').hidden=true});
+
+/* ---------- 資料載入與更新 ---------- */
+async function loadData(){
+  try{
+    const r=await fetch('data.json');
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    build(await r.json());
+  }catch(e){
+    $('asof').textContent='資料載入失敗';
+    $('empty').hidden=false;$('empty').textContent='資料載入失敗（'+e.message+'）。請連上網路後重新開啟。';
+    return;
+  }
+  checkUpdate(false);
+}
+async function checkUpdate(manual){
+  try{
+    const v=await fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});
+    if(DB&&v.fetchedAt&&v.fetchedAt!==DB.meta.fetchedAt){
+      const r=await fetch('data.json',{cache:'reload'});
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      const copy=r.clone();const db=await r.json();
+      try{if('caches' in window){const c=await caches.open('nhi-data');await c.put(new URL('data.json',location.href).href,copy)}}catch(e){}
+      build(db);toast('資料已更新為 '+fmtDate(db.meta.fetchedAt));
+      if($('about').open)showAboutRefresh();
+    }else if(manual)toast('已是最新資料');
+  }catch(e){if(manual)toast('無法檢查更新（需要網路）')}
+}
+function showAboutRefresh(){$('about').close();showAbout()}
+
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+loadData();
+</script>
+</body>
+</html>
