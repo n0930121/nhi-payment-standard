@@ -22,11 +22,13 @@
   function fit(){
     try{
       var d=document.documentElement,k=LV[lv()];
-      var sw=Math.min(screen.width||1e9,screen.height||1e9,window.outerWidth||1e9);
-      var lw=Math.max(d.clientWidth||0,window.innerWidth||0);
-      if(navigator.maxTouchPoints>0&&sw<=600&&lw>sw*1.25)k=k*lw/sw;
+      var lw=Math.max(d.clientWidth||0,window.innerWidth||0),lh=window.innerHeight||d.clientHeight||0;
+      /* 橫放時要拿螢幕的長邊來比，否則會把正常的橫向畫面誤判成「電腦版寬版面」而把字放得很大 */
+      var land=lw>lh;
+      var sw=land?Math.max(screen.width||0,screen.height||0)||1e9:Math.min(screen.width||1e9,screen.height||1e9,window.outerWidth||1e9);
+      if(navigator.maxTouchPoints>0&&Math.min(screen.width||1e9,screen.height||1e9)<=600&&lw>sw*1.25)k=k*lw/sw;
       d.style.fontSize=(16*k)+'px';
-      d.classList.toggle('wide',lw>=640&&lw/(16*k)>=36);
+      d.classList.toggle('wide',lw>=640&&lw/(16*k)>=36&&lh/(16*k)>=30);
     }catch(e){}
   }
   /* 外觀：色系與亮暗，畫面出現前就套用，避免閃一下 */
@@ -106,6 +108,15 @@ h1 span{font-weight:400;color:var(--sub);margin-left:.15em}
 .tools input[type=checkbox]{width:1.1rem;height:1.1rem;accent-color:var(--pri)}
 .count{margin-left:auto;font-size:.8rem;color:var(--sub);font-variant-numeric:tabular-nums}
 
+/* 畫面很矮時（手機橫放）：頁首不固定，把高度讓給內容 */
+@media (max-height:32rem){
+  header{position:static}
+  #mIn{min-height:3rem;height:3.4rem}
+  .sheet-head{padding-top:calc(env(safe-area-inset-top) + .3rem);padding-bottom:.3rem}
+  .icon-btn{width:2.2rem;height:2.2rem}
+  .actions{padding-top:.4rem;padding-bottom:calc(env(safe-area-inset-bottom) + .4rem)}
+  .btn{height:2.4rem}
+}
 /* ---------- 清單 ---------- */
 main.wrap{padding:.5rem 1rem calc(env(safe-area-inset-bottom) + 1.75rem)}
 .list{display:flex;flex-direction:column;gap:.6rem}
@@ -239,6 +250,21 @@ html.wide .fab{right:auto;left:calc(42% - 3.6rem)}
 .cand i{font-style:normal;color:var(--sub);font-size:.8rem;font-variant-numeric:tabular-nums}
 .cand span{grid-column:1/-1;overflow-wrap:anywhere}
 .cand b{font:600 .85rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--pri)}
+.cmp{margin-top:.6rem;overflow-x:auto;border-radius:1.1rem;background:var(--surface);box-shadow:var(--shadow);
+  scroll-snap-type:x proximity;scroll-padding-left:4.6rem;-webkit-overflow-scrolling:touch}
+.cmp table{border-collapse:separate;border-spacing:0;font-size:.9rem;line-height:1.55}
+.cmp th{position:sticky;left:0;z-index:1;background:var(--surface2);color:var(--sub);font-weight:400;font-size:.78rem;text-align:left;
+  vertical-align:top;padding:.7rem .5rem .7rem .8rem;width:4.6rem;min-width:4.6rem;max-width:4.6rem}
+.cmp td{vertical-align:top;padding:.7rem .8rem;width:15rem;min-width:15rem;max-width:15rem;scroll-snap-align:start;overflow-wrap:anywhere;
+  border-left:.0625rem solid var(--line)}
+.cmp tr+tr th,.cmp tr+tr td,.cmp tbody tr:first-child th,.cmp tbody tr:first-child td{border-top:.0625rem solid var(--line)}
+.cmp thead .code{border:0;font-size:.95rem}
+.cmp .pts{font-size:1.15rem}
+.cmp .en{font-size:.8rem;color:var(--sub)}
+.cmp .cmemo{white-space:pre-wrap;font-size:.86rem}
+html.wide .cmp td{width:13rem;min-width:13rem;max-width:13rem}
+html[data-style=paper] .cmp,html[data-style=minimal] .cmp{box-shadow:none}
+html[data-style=paper] .cmp{border:.0625rem solid var(--line);border-radius:.9rem}
 .mrow.miss{background:var(--rose-soft)}
 .mrow.miss .code{background:none;color:var(--rose);padding-left:0}
 .mrow.miss .name{color:var(--rose)}
@@ -387,7 +413,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='19';
+const APP_VER='20';
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
@@ -755,7 +781,27 @@ function renderMulti(){
     if(e.refs.length)cross++;
   });
   const showMemo=store.get('nhi.multiMemo',false);
-  $('mOut').innerHTML=`<div class="tools" style="padding:.6rem .2rem 0"><label><input type="checkbox" id="mMemo"${showMemo?' checked':''}>顯示每一筆的備註</label></div>
+  const view=store.get('nhi.multiView','list')==='table'&&found.length?'table':'list';
+  const head=`<div class="seg" style="margin-top:.7rem"><button type="button" data-mview="list" aria-pressed="${view==='list'}">清單</button><button type="button" data-mview="table" aria-pressed="${view==='table'}">並排比較</button></div>`;
+  if(view==='table'){
+    /* 並排比較：每一筆一欄，左邊欄位名稱固定不動，內容可左右滑。窄螢幕一次看一欄多一點，寬螢幕或橫放可看更多欄 */
+    const F=[
+      ['名稱',e=>esc(e.item.name)+(e.item.en?`<div class="en">${esc(e.item.en)}</div>`:'')],
+      ['支付點數',e=>`<span class="pts">${e.item.pts.toLocaleString()}<small>點</small></span>`],
+      ['生效起迄',e=>esc(e.item.range)],
+      ['分類',e=>esc(e.item.part?e.item.part+(e.item.cat?'・'+e.item.cat:''):'其他')],
+      ['留意',e=>e.refs.length?`<span class="tag warn">備註提到 ${e.refs.map(esc).join('、')}</span>`:'<span class="hint">—</span>'],
+      ['備註',e=>e.item.memo?`<div class="cmemo">${esc(e.item.memo)}</div>`:'<span class="hint">沒有備註</span>'],
+    ];
+    const rest=multi.filter(e=>!e.item);
+    $('mOut').innerHTML=head+`<div class="total"><span>${found.length} 筆${pend?`，${pend} 筆待選`:''}${miss?`，${miss} 筆查不到`:''}</span><span><b>${total.toLocaleString()}</b><small>點</small></span></div>
+      ${found.length>1?'<div class="hint" style="margin:.5rem .3rem 0">左右滑動可以看其他筆；手機橫放可以一次看更多欄。</div>':''}
+      <div class="cmp"><table><thead><tr><th></th>${found.map(e=>`<td><button type="button" class="code" data-i="${e.item.i}">${esc(e.item.code)}</button></td>`).join('')}</tr></thead>
+      <tbody>${F.map(([n,fn])=>`<tr><th>${n}</th>${found.map(e=>`<td>${fn(e)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`+
+      (rest.length?`<div class="sec">尚未確定的代碼（切回「清單」可以處理）</div>`+rest.map(e=>`<div class="mrow ${e.cands.length?'pend':'miss'}"><span class="code">${esc(e.code)}</span><span class="pts"></span><span class="name">${e.cands.length?'符合 '+e.cands.length+' 個代碼，尚未選擇':'查不到這個代碼'}</span></div>`).join(''):'');
+    return;
+  }
+  $('mOut').innerHTML=head+`<div class="tools" style="padding:.6rem .2rem 0"><label><input type="checkbox" id="mMemo"${showMemo?' checked':''}>顯示每一筆的備註</label></div>
     ${cross?`<div class="mrow pend" style="display:block"><span class="name">有 ${cross} 筆的備註提到清單裡的其他代碼，請確認能不能同時申報。</span></div>`:''}
     <div class="total"><span>${found.length} 筆${pend?`，${pend} 筆待選`:''}${miss?`，${miss} 筆查不到`:''}</span><span><b>${total.toLocaleString()}</b><small>點</small></span></div>`+
     multi.map((e,n)=>e.item?`<button class="mrow" type="button" data-i="${e.item.i}">
@@ -796,6 +842,8 @@ $('mXlsx').addEventListener('click',()=>{
 });
 $('mOut').addEventListener('click',e=>{
   if(e.target.id==='mMemo'){store.set('nhi.multiMemo',e.target.checked);renderMulti();return}
+  const mv=e.target.closest('[data-mview]');if(mv){store.set('nhi.multiView',mv.dataset.mview);renderMulti();return}
+  const th=e.target.closest('.cmp [data-i]');if(th){if(isWide())$('multi').close();openItem(+th.dataset.i,{user:true});return}
   if(e.target.closest('label'))return;
   const c=e.target.closest('.cand');if(c){chooseCand(+c.dataset.n,c.dataset.code);return}
   const b=e.target.closest('.mrow[data-i]');if(!b)return;
