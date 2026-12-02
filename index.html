@@ -492,7 +492,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='31';
+const APP_VER='32';
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
@@ -1112,17 +1112,21 @@ if(!standalone&&!store.get('nhi.noInstall',false))$('install').hidden=false;
 /* 標題列的「安裝」：還沒安裝時一直都在，不會因為關掉下方提示列就找不到入口 */
 if(!standalone){$('instTop').hidden=false;$('asofText').hidden=true}/* 標題列放不下，未安裝時資料日期只留圖示，日期在「關於」裡 */
 function installHelp(){
-  $('aTitle').textContent='安裝到手機';
-  $('aBody').innerHTML=`
-    <p>瀏覽器沒有跳出安裝視窗時，請用瀏覽器自己的選單安裝：</p>
-    <div class="sec">Android・Chrome</div>
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const iosHtml=`<div class="sec">iPhone・Safari</div>
+    <div class="memo">iPhone 沒有「⋮」選單。請按畫面下方（或網址列旁）的分享鈕（方框加向上箭頭）→ 往下找「加入主畫面」→ 右上角「加入」。</div>
+    <div class="sec">iPhone 找不到「加入主畫面」</div>
+    <div class="memo">從 LINE、Facebook 等 APP 裡點連結打開的網頁通常不能安裝。請改用 Safari 開啟這個網址，再照上面的步驟做。</div>`;
+  const andHtml=`<div class="sec">Android・Chrome</div>
     <div class="memo">右上角「⋮」選單 →「加到主畫面」或「安裝應用程式」。</div>
     <div class="sec">Android・Samsung Internet</div>
     <div class="memo">下方「≡」選單 →「新增頁面至」→「主畫面」。</div>
-    <div class="sec">iPhone・Safari</div>
-    <div class="memo">下方分享鈕 →「加入主畫面」。</div>
-    <div class="sec">選單裡沒有安裝選項</div>
-    <div class="memo">從別的 APP（例如 LINE、Claude、Facebook）點連結打開的網頁，通常不能安裝。請按右上角「⋮」→「在 Chrome 中開啟」（或「以瀏覽器開啟」），在瀏覽器裡再安裝。</div>
+    <div class="sec">Android 選單裡沒有安裝選項</div>
+    <div class="memo">從別的 APP（例如 LINE、Claude、Facebook）點連結打開的網頁，通常不能安裝。請按右上角「⋮」→「在 Chrome 中開啟」（或「以瀏覽器開啟」），在瀏覽器裡再安裝。</div>`;
+  $('aTitle').textContent='安裝到手機';
+  $('aBody').innerHTML=`
+    <p>${ios?'iPhone 要用瀏覽器的分享鈕安裝：':'瀏覽器沒有跳出安裝視窗時，請用瀏覽器自己的選單安裝：'}</p>
+    ${ios?iosHtml:andHtml+iosHtml}
     <p>如果主畫面上已經有這個 APP，就不用再安裝。</p>`;
   openPage($('about'));
 }
