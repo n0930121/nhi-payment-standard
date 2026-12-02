@@ -471,7 +471,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='27';
+const APP_VER='28';
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
@@ -976,6 +976,7 @@ function showAbout(){
   $('aTitle').textContent='關於這個 APP';
   $('aBody').innerHTML=`
     <div class="card">
+      <div class="row"><dt>程式版本</dt><dd>第 ${APP_VER} 版</dd></div>
       <div class="row"><dt>資料日期</dt><dd>${m.fetchedAt?esc(fmtDate(m.fetchedAt)):'—'}</dd></div>
       <div class="row"><dt>筆數</dt><dd>${m.count?m.count.toLocaleString():'—'} 筆</dd></div>
       <div class="row"><dt>範圍</dt><dd>${esc(m.scope||'')}</dd></div>
