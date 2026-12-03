@@ -518,7 +518,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='34';
+const APP_VER='35';
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
@@ -708,7 +708,7 @@ function run(keep){
   const em=$('empty');
   if(!out.length){em.hidden=false;em.textContent=st.part==='◷'&&!toks.length?'還沒有查看紀錄。點開過的項目會出現在這裡。':st.part==='★'&&!toks.length?'還沒有收藏。打開項目後按「收藏」就會出現在這裡。':'找不到符合的項目，試試較短的關鍵字，或勾選「也搜尋備註」。'}
   else em.hidden=true;
-  $('expBtn').hidden=!(st.part==='★'&&out.length);
+  $('expBtn').hidden=!out.length;/* 目前篩選出來的清單都可以匯出 */
   run.toks=toks;renderHome(toks);more();
   window.scrollTo(0,0);
   if(isWide()&&!keep){const f=homeFirst||out[0];if(f)openItem(f.i);else clearDetail()}
@@ -945,11 +945,28 @@ function saveBlob(blob,name){
   setTimeout(()=>URL.revokeObjectURL(a.href),10000);
 }
 const stamp=()=>{const d=new Date();return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')};
+/* 匯出目前清單（選的種類＋分類＋關鍵字篩出來的全部），欄位依種類不同 */
 $('expBtn').addEventListener('click',()=>{
   if(!result.length)return;
-  const rows=result.map(x=>[x.code,x.name,x.en,x.pts,x.range,catText(x),kind==='pay'?x.chap:(x.sub||''),notes[x.code]||'',x.memo]);
-  saveBlob(makeXlsx('收藏',['代碼','名稱','英文名稱',K().lbl,'生效起迄','分類',kind==='pay'?'所屬章節':kind==='drug'?'成分名稱／含量':'產品型號／規格','我的註記',kind==='mat'?'給付規定':'備註'],rows,[14,48,36,10,24,22,30,30,60]),'NHI-favorites-'+(kind==='pay'?'':kind+'-')+stamp()+'.xlsx');
-  toast('已匯出 '+rows.length+' 筆');
+  const cut=v=>{v=String(v==null?'':v);return v.length>32000?v.slice(0,32000)+'…':v};
+  const note=x=>notes[x.code]||'';
+  let head,rows,widths;
+  if(kind==='drug'){
+    head=['藥品代碼','藥品名稱(中文)','藥品名稱(英文)','成分名稱／含量','規格量','單複方','支付價','生效日','迄日','藥商','劑型','藥品分類','分類分組名稱','ATC代碼','給付規定章節','備註','我的註記'];
+    rows=result.map(x=>[x.code,x.en?x.name:'',x.en||x.name,x.ing,x.std,x.mix,x.ptxt==='-'||isNaN(parseFloat(x.ptxt.replace(/,/g,'')))?x.ptxt:x.pts,x.start,x.end||'迄今',x.firm,x.dose,x.cls,x.group,x.atc,x.rules,cut(x.memo),note(x)]);
+    widths=[13,36,36,36,10,7,9,11,11,24,12,14,40,10,16,24,24];
+  }else if(kind==='mat'){
+    head=['特材代碼','中英文品名','產品型號／規格','單位','支付點數','生效日','迄日','是否須事前審查','事前審查生效日期','給付規定代碼','給付規定','許可證字號','藥商名稱','廠牌名稱','我的註記'];
+    rows=result.map(x=>[x.code,x.name,cut(x.model),x.unit,x.pts,x.start,x.end||'迄今',x.exam,x.examDate,x.rule,cut([x.cata,x.spec].filter(Boolean).join(' ')+(x.memo?'\n'+x.memo:'')).trim(),x.applyno,x.firm,x.factory,note(x)]);
+    widths=[15,48,30,7,10,11,11,9,11,11,60,24,16,16,24];
+  }else{
+    head=['代碼','名稱','英文名稱','支付點數','生效起迄','分類','所屬章節','我的註記','備註'];
+    rows=result.map(x=>[x.code,x.name,x.en,x.pts,x.range,catText(x),x.chap,note(x),cut(x.memo)]);
+    widths=[12,48,36,10,24,22,22,30,60];
+  }
+  const fav=st.part==='★';
+  saveBlob(makeXlsx(fav?'收藏':K().label,head,rows,widths),'NHI-'+(fav?'favorites-'+(kind==='pay'?'':kind+'-'):kind+'-')+stamp()+'.xlsx');
+  toast('已匯出 '+rows.length.toLocaleString()+' 筆');
 });
 
 /* ---------- 多筆查詢 ---------- */
@@ -1131,7 +1148,7 @@ iPhone（Safari）：下方分享鈕 →「加入主畫面」。
 
 清單上點代碼旁的小圖示可以直接複製代碼；「分享」會附上連結，對方點開就到同一筆。
 
-備註裡出現的其他代碼可以直接點；「多筆查詢」可一次貼上多個代碼算合計；「最近」會記住最近看過的 20 筆；收藏的項目可以寫註記，在「收藏」頁可匯出 Excel。收藏、註記和最近查看都只存在這支手機。</div>
+備註裡出現的其他代碼可以直接點；「多筆查詢」可一次貼上多個代碼算合計；「最近」會記住最近看過的 20 筆；收藏的項目可以寫註記。工具列的「匯出」會把目前清單（選的分類加上關鍵字篩出來的全部）存成 Excel。收藏、註記和最近查看都只存在這支手機。</div>
     <div class="sec">收藏備份</div>
     <div class="memo">收藏、註記和最近查看只存在這台裝置。換手機或想在另一台裝置用同一份收藏時，先在這裡備份，再到另一台按還原。還原是合併，不會刪掉原有的收藏。</div>
     <div class="actions" style="padding:.7rem 0 0;border:0"><button class="btn" type="button" id="bkOut">備份收藏</button><button class="btn" type="button" id="bkIn">還原備份</button></div>
