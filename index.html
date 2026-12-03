@@ -518,7 +518,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='35';
+const APP_VER='36';
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
@@ -837,7 +837,7 @@ function openItem(i,opt){
   else for(let k=i-3;k<=i+3;k++){const o=items[k];if(o&&k!==i&&o.code!==x.code&&o.chap===x.chap&&o.code.slice(0,3)===x.code.slice(0,3))near.push(o)}
   const row=(k,v)=>v?`<div class="row${v.length>22||k.length>9?' long':''}"><dt>${k}</dt><dd>${esc(v)}</dd></div>`:'';
   const rows=kind==='drug'?row('成分名稱／含量',x.ing)+row('規格量',x.std)+row('單複方',x.mix)+row('劑型',x.dose)+row('藥品分類',x.cls)+row('藥商',x.firm)+row('ATC 代碼',x.atc?x.atc+(ATC1[x.atc.charAt(0)]?'（'+ATC1[x.atc.charAt(0)][1]+'）':''):'')+row('分類分組名稱',x.group)+row('支付價生效起迄',x.range)+ruleRow(x)+row('不適合吞服錠劑、膠囊者可用的製劑',x.oral)
-    :kind==='mat'?row('產品型號／規格',x.model)+row('單位',x.unit)+row('支付點數生效起迄',x.range)+row('是否須事前審查',x.exam)+row('事前審查生效日期',x.examDate)+row('給付規定代碼',x.rule)+row('許可證字號',x.applyno)+row('藥商名稱',x.firm)+row('廠牌名稱',x.factory)
+    :kind==='mat'?row('產品型號／規格',x.model)+row('單位',x.unit)+row('支付點數生效起迄',x.range)+row('是否須事前審查',x.exam)+row('事前審查生效日期',x.examDate)+(x.rule?`<div class="row long"><dt>給付規定代碼（點代碼開啟健保署的給付規定頁，需要網路；內文也列在下方「給付規定」）</dt><dd><a href="https://info.nhi.gov.tw/INAE2000/INAE2000S03?memo_code=${encodeURIComponent(x.rule)}" target="_blank" rel="noopener">${esc(x.rule)}</a></dd></div>`:'')+row('許可證字號',x.applyno)+row('藥商名稱',x.firm)+row('廠牌名稱',x.factory)
     :`<div class="row"><dt>支付價生效起迄</dt><dd>${esc(x.range)}</dd></div>
       <div class="row"><dt>分類</dt><dd>${dotOf(x.part)} ${x.part?esc(x.part+(x.cat?'・'+x.cat:'')):'其他'}</dd></div>
       <div class="row"><dt>所屬章節</dt><dd>${x.chap?esc(x.chap):'健保署資料未列'}</dd></div>`;
