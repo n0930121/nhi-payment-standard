@@ -41,7 +41,7 @@ def fetch_page(page):
                 return json.loads(r.read().decode("utf-8"))
         except Exception as e:  # noqa: BLE001
             last = e
-            time.sleep(3 * (attempt + 1))
+            time.sleep(15 * (attempt + 1))
     raise RuntimeError("第 %d 頁抓取失敗：%s" % (page, last))
 
 

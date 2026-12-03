@@ -3,7 +3,7 @@
    資料（data.json 支付標準、drug.json 藥品、mat.json 特材）：先用快取，新資料由頁面檢查 version.json 後寫入 nhi-data。
    安裝時只先抓支付標準，藥品與特材由頁面在背景抓（檔案較大，不擋安裝）。 */
 const DATA_FILES = ['data.json', 'drug.json', 'mat.json'];
-const SHELL = 'nhi-shell-v33';
+const SHELL = 'nhi-shell-v34';
 const DATA = 'nhi-data';
 const SHELL_FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png'];
 

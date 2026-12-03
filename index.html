@@ -366,13 +366,32 @@ html.wide #dlg .sheet-head [data-close]{display:none}
 html.wide .item.sel{box-shadow:inset 0 0 0 .14rem var(--pri-mid)}
 .about p{font-size:.95rem;margin:.7rem .3rem}
 .about ol{font-size:.95rem;padding-left:1.5rem;margin:.4rem 0}
-.about a{color:var(--pri)}
+.about a,.row dd a{color:var(--pri)}
 .about .diag{font-size:.75rem;color:var(--sub);overflow-wrap:anywhere}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 5.5rem);box-shadow:0 .3rem 1rem rgba(0,0,0,.3);font-weight:600;transform:translateX(-50%);
   background:var(--ink);color:var(--bg);padding:.55rem 1.1rem;border-radius:1.5rem;font-size:.9rem;opacity:0;
   transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}
 .toast.on{opacity:.95}
 @media (prefers-reduced-motion: reduce){.toast{transition:none}}
+/* ---------- 三種資料各有代表色：支付標準＝藍、藥品＝赤陶、特材＝灰綠（不跟著色系變，方便一眼認出在哪一類） ---------- */
+html{--kc:#587087;--kc-ink:#fff;--kc-soft:rgba(88,112,135,.14)}
+html[data-k=drug]{--kc:#9a6652;--kc-soft:rgba(154,102,82,.14)}
+html[data-k=mat]{--kc:#4f7f73;--kc-soft:rgba(79,127,115,.14)}
+html[data-mode=dark]{--kc:#a9bdcf;--kc-ink:#1e2730;--kc-soft:rgba(169,189,207,.16)}
+html[data-mode=dark][data-k=drug]{--kc:#dcae98;--kc-soft:rgba(220,174,152,.16)}
+html[data-mode=dark][data-k=mat]{--kc:#9fc9bd;--kc-soft:rgba(159,201,189,.16)}
+.kinds button{padding:0 .3rem;white-space:nowrap;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:.35rem}
+.kinds svg{width:1.15rem;height:1.15rem;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.kinds.noico svg{display:none}
+.kinds button[data-kind=pay]{--bc:#587087}.kinds button[data-kind=drug]{--bc:#9a6652}.kinds button[data-kind=mat]{--bc:#4f7f73}
+html[data-mode=dark] .kinds button[data-kind=pay]{--bc:#a9bdcf}html[data-mode=dark] .kinds button[data-kind=drug]{--bc:#dcae98}html[data-mode=dark] .kinds button[data-kind=mat]{--bc:#9fc9bd}
+html .seg.kinds button{color:var(--bc);border-bottom:.2rem solid var(--bc)}
+html[data-k] .seg.kinds button[aria-pressed="true"]{background:var(--kc);color:var(--kc-ink);border-bottom-color:var(--kc);font-weight:700;box-shadow:none}
+/* 清單卡片、明細大卡左邊一條代表色；搜尋框、代碼標籤帶一點同色 */
+#list .item,#home .item,#dBody .hero,#mOut .mrow,#mOut .total{border-left:.32rem solid var(--kc)}
+#searchBox input{border-bottom:.16rem solid var(--kc)}
+html[data-k] #chips .chip[aria-pressed="true"],html[data-k] #chips2 .chip[aria-pressed="true"]{background:var(--kc);color:var(--kc-ink)}
+#list .item .code,#home .item .code,#dCode{background:var(--kc-soft)}
 </style>
 </head>
 <body>
@@ -387,7 +406,7 @@ html.wide .item.sel{box-shadow:inset 0 0 0 .14rem var(--pri-mid)}
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button>
       </span>
     </div>
-    <div class="seg kinds" id="kinds" role="group" aria-label="查詢哪一種資料"><button type="button" data-kind="pay" aria-pressed="true">支付標準</button><button type="button" data-kind="drug" aria-pressed="false">藥品</button><button type="button" data-kind="mat" aria-pressed="false">特材</button></div>
+    <div class="seg kinds" id="kinds" role="group" aria-label="查詢哪一種資料"><button type="button" data-kind="pay" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.500 8.500h7M8.500 12h7M8.500 15.500h4"/></svg>支付標準</button><button type="button" data-kind="drug" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.500" y="8" width="19" height="8" rx="4" transform="rotate(-40 12 12)"/><path d="M9.300 8.800l5.400 6.400"/></svg>藥品</button><button type="button" data-kind="mat" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z"/><path d="M4 7.500l8 4.500 8-4.500M12 12v9"/></svg>特材</button></div>
     <div class="search" id="searchBox">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off"
@@ -405,6 +424,7 @@ html.wide .item.sel{box-shadow:inset 0 0 0 .14rem var(--pri-mid)}
       </select>
       <label><input type="checkbox" id="memo">也搜尋備註</label>
       <button class="tbtn" type="button" id="multiBtn" aria-label="多筆查詢">多筆</button>
+      <button class="tbtn" type="button" id="grpBtn" hidden></button>
       <button class="tbtn" type="button" id="expBtn" hidden>匯出</button>
       <span class="count" id="count"></span>
     </div>
@@ -498,7 +518,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='33';
+const APP_VER='34';
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
@@ -570,6 +590,9 @@ function catOf(chap){
   for(const [k,g,c] of CATS)if(chap.startsWith(k))return [g,c];
   return [chap.slice(0,3),''];
 }
+/* ATC 第一碼（解剖學主分類）。分類按鈕用短名稱，明細用全名 */
+const ATC1={A:['消化代謝','消化道及代謝'],B:['血液','血液及造血器官'],C:['心血管','心臟血管系統'],D:['皮膚','皮膚用藥'],G:['泌尿生殖','泌尿生殖系統及性荷爾蒙'],H:['荷爾蒙','全身性荷爾蒙製劑（不含性荷爾蒙及胰島素）'],J:['抗感染','全身性抗感染藥'],L:['抗腫瘤免疫','抗腫瘤及免疫調節劑'],M:['肌肉骨骼','肌肉骨骼系統'],N:['神經','神經系統'],P:['抗寄生蟲','抗寄生蟲藥、殺蟲劑及驅蟲劑'],R:['呼吸','呼吸系統'],S:['感覺器官','感覺器官'],V:['其他類','其他']};
+let drugGroup=store.get('nhi.drugGroup','dose')==='atc'?'atc':'dose';   /* 藥品分類按鈕依劑型或依 ATC */
 const PALETTE=['#7f95aa','#7fa39a','#b98f7a','#bba468','#a08fb0','#8fa37f','#b08f9a','#8f9fb0'];
 const MAKE={
   pay(db){
@@ -590,9 +613,11 @@ const MAKE={
     return db.rows.map((r,i)=>{
       const dose=r[10]>=0?db.doses[r[10]]:'',n=parseFloat(r[6]);
       const it={i,code:r[0],name:r[2]||r[1],en:r[2]?r[1]:'',memo:r[15]||'',start:r[7],end:r[8],range:r[7]+'～'+(r[8]||'迄今'),
-        pts:isNaN(n)?0:n,ptxt:isNaN(n)?(r[6]||'—'):fmtNum(n),chap:'',part:top.has(dose)?dose:'',cat:'',lbl:dose,
+        pts:isNaN(n)?0:n,ptxt:isNaN(n)?(r[6]||'—'):fmtNum(n),chap:'',part:'',cat:'',lbl:dose,dosePart:top.has(dose)?dose:'',files:r[17]||'',
         ing:r[3],std:r[4],mix:r[5]?'複方':'單方',firm:r[9]>=0?db.firms[r[9]]:'',dose,cls:r[11]>=0?db.classes[r[11]]:'',
         group:r[12],atc:r[13],rules:r[14],oral:r[16]};
+      const a1=(it.atc||'').charAt(0).toUpperCase();
+      it.atcPart=ATC1[a1]?a1+' '+ATC1[a1][0]:'';it.atc2=it.atcPart&&it.atc.length>=3?it.atc.slice(0,3).toUpperCase():'';
       it.sub=it.ing;
       it.hay=[it.code,it.name,it.en,it.ing,it.atc,it.firm].map(norm).join('\n');
       it.ending=!!it.end;
@@ -629,12 +654,14 @@ function activate(){
     const order=[...new Set(CATS.map(c=>c[1]))];
     parts=[...new Set(items.map(x=>x.part).filter(Boolean))].sort((a,b)=>{const i=order.indexOf(a),j=order.indexOf(b);return (i<0?99:i)-(j<0?99:j)||a.localeCompare(b)});
   }else{
+    if(kind==='drug'){const atc=drugGroup==='atc';items.forEach(x=>{x.part=atc?x.atcPart:x.dosePart;x.cat=atc?x.atc2:''})}
     const cnt={};items.forEach(x=>{if(x.part)cnt[x.part]=(cnt[x.part]||0)+1});
-    parts=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);
+    parts=Object.keys(cnt).sort(kind==='drug'&&drugGroup==='atc'?(a,b)=>a.localeCompare(b):(a,b)=>cnt[b]-cnt[a]);
     parts.forEach((p,n)=>{CATCOLOR[p]=PALETTE[n%PALETTE.length]});
   }
   const chips=[['','全部'],['★','收藏'],['◷','最近'],...parts.map(p=>[p,p])];
-  if(items.some(x=>!x.part))chips.push(['-',K().other]);
+  if(items.some(x=>!x.part))chips.push(['-',kind==='drug'&&drugGroup==='atc'?'未列 ATC':K().other]);
+  $('grpBtn').hidden=kind!=='drug';$('grpBtn').textContent=drugGroup==='atc'?'改依劑型分類':'改依 ATC 分類';
   if(!chips.some(c=>c[0]===st.part)){st.part='';st.chap=''}
   $('chips').innerHTML=chips.map(([v,t])=>`<button class="chip" type="button" data-part="${esc(v)}" aria-pressed="${v===st.part}">${v&&!'★◷'.includes(v)?dotOf(v==='-'?'':v):''}${esc(t)}</button>`).join('');
   $('asofText').textContent='資料 '+fmtDate(DB.meta.fetchedAt);
@@ -645,7 +672,7 @@ function activate(){
 function fillChap(){
   const row=$('chips2');
   const order=CATS.filter(c=>c[1]===st.part&&c[2]).map(c=>c[2]);
-  const cs=st.part&&!'★◷-'.includes(st.part)?[...new Set(items.filter(x=>x.part===st.part&&x.cat).map(x=>x.cat))].sort((a,b)=>order.indexOf(a)-order.indexOf(b)):[];
+  const cs=st.part&&!'★◷-'.includes(st.part)?[...new Set(items.filter(x=>x.part===st.part&&x.cat).map(x=>x.cat))].sort(kind==='pay'?(a,b)=>order.indexOf(a)-order.indexOf(b):(a,b)=>a.localeCompare(b)):[];
   if(cs.length<2){row.hidden=true;row.innerHTML='';st.chap='';return}
   row.innerHTML=[['','全部'+st.part],...cs.map(c=>[c,c])].map(([v,t])=>`<button class="chip sm" type="button" data-cat="${esc(v)}" aria-pressed="${v===st.chap}">${esc(t)}</button>`).join('');
   row.hidden=false;
@@ -720,7 +747,7 @@ function card(x,toks){
       }
     }
     return `<button class="item${String(x.i)===$('dlg').dataset.i&&isWide()?' sel':''}" type="button" data-i="${x.i}">
-      <span class="top"><span class="code" data-copy="${esc(x.code)}" title="點一下複製代碼">${hl(x.code,toks)}${COPY}</span>${kind==='mat'&&!x.lbl?'':`<span class="cat">${dotOf(x.part)}${esc(x.lbl||x.cat||x.part||K().other)}</span>`}</span>
+      <span class="top"><span class="code" data-copy="${esc(x.code)}" title="點一下複製代碼">${hl(x.code,toks)}${COPY}</span>${kind==='mat'&&!x.lbl?'':`<span class="cat">${dotOf(x.part)}${esc(kind==='drug'&&drugGroup==='atc'?(x.cat||x.part||'未列 ATC'):(x.lbl||x.cat||x.part||K().other))}</span>`}</span>
       <span class="pts">${P(x)}<small>${U()}</small></span>
       <span class="name">${hl(x.name,toks)}</span>
       ${x.en?`<span class="en">${hl(x.en,toks)}</span>`:''}
@@ -776,6 +803,14 @@ function markSel(i){
   if(!isWide())return;
   const el=document.querySelector('.item[data-i="'+i+'"]');if(el)el.classList.add('sel');
 }
+/* 藥品的給付規定章節：健保署有提供 PDF 的章節做成連結（要有網路，會開健保署的檔案） */
+function ruleRow(x){
+  if(!x.rules)return '';
+  const cs=x.rules.split(',').map(t=>t.trim()),fs=(x.files||'').split(',');
+  const html=cs.map((c,n)=>c?(fs[n]?`<a href="https://info.nhi.gov.tw/api/INAE3000/INAE3000S01/getPDF?DurgFileName=${encodeURIComponent(fs[n])}" target="_blank" rel="noopener">${esc(c)}</a>`:esc(c)):'').filter(Boolean).join('、');
+  const any=fs.some(Boolean);
+  return `<div class="row long"><dt>給付規定章節${any?'（點章節開啟健保署的 PDF，需要網路）':''}</dt><dd>${html}</dd></div>`;
+}
 /* 備註裡出現的代碼變成可以點的連結 */
 function linkify(text,self){
   return esc(text).replace(/[A-Za-z0-9]+/g,t=>{
@@ -801,7 +836,7 @@ function openItem(i,opt){
   if(kind==='drug'){if(x.group){const g=items.filter(o=>o.group===x.group&&o.code!==x.code);nearAll=g.length;near=g.slice(0,30)}}
   else for(let k=i-3;k<=i+3;k++){const o=items[k];if(o&&k!==i&&o.code!==x.code&&o.chap===x.chap&&o.code.slice(0,3)===x.code.slice(0,3))near.push(o)}
   const row=(k,v)=>v?`<div class="row${v.length>22||k.length>9?' long':''}"><dt>${k}</dt><dd>${esc(v)}</dd></div>`:'';
-  const rows=kind==='drug'?row('成分名稱／含量',x.ing)+row('規格量',x.std)+row('單複方',x.mix)+row('劑型',x.dose)+row('藥品分類',x.cls)+row('藥商',x.firm)+row('ATC 代碼',x.atc)+row('分類分組名稱',x.group)+row('支付價生效起迄',x.range)+row('給付規定章節',x.rules)+row('不適合吞服錠劑、膠囊者可用的製劑',x.oral)
+  const rows=kind==='drug'?row('成分名稱／含量',x.ing)+row('規格量',x.std)+row('單複方',x.mix)+row('劑型',x.dose)+row('藥品分類',x.cls)+row('藥商',x.firm)+row('ATC 代碼',x.atc?x.atc+(ATC1[x.atc.charAt(0)]?'（'+ATC1[x.atc.charAt(0)][1]+'）':''):'')+row('分類分組名稱',x.group)+row('支付價生效起迄',x.range)+ruleRow(x)+row('不適合吞服錠劑、膠囊者可用的製劑',x.oral)
     :kind==='mat'?row('產品型號／規格',x.model)+row('單位',x.unit)+row('支付點數生效起迄',x.range)+row('是否須事前審查',x.exam)+row('事前審查生效日期',x.examDate)+row('給付規定代碼',x.rule)+row('許可證字號',x.applyno)+row('藥商名稱',x.firm)+row('廠牌名稱',x.factory)
     :`<div class="row"><dt>支付價生效起迄</dt><dd>${esc(x.range)}</dd></div>
       <div class="row"><dt>分類</dt><dd>${dotOf(x.part)} ${x.part?esc(x.part+(x.cat?'・'+x.cat:'')):'其他'}</dd></div>
@@ -1037,7 +1072,7 @@ $('look').addEventListener('click',e=>{
   if(b.dataset.modeSet)window.__look.set('mode',b.dataset.modeSet);
   else if(b.dataset.themeSet)window.__look.set('theme',b.dataset.themeSet);
   else if(b.dataset.styleSet){window.__look.set('style',b.dataset.styleSet);setHH()}
-  else if(b.dataset.fontSet){window.__font.set(+b.dataset.fontSet);syncMode()}
+  else if(b.dataset.fontSet){window.__font.set(+b.dataset.fontSet);syncMode();fitKinds()}
   else return;
   syncLook();
 });
@@ -1090,7 +1125,7 @@ iPhone（Safari）：下方分享鈕 →「加入主畫面」。
 
 如果選單裡找不到安裝選項，通常是因為這個網頁是從別的 APP 裡打開的。請先按右上角「⋮」→「在 Chrome 中開啟」，再安裝。</div>
     <div class="sec">搜尋方式</div>
-    <div class="memo">先在最上面選「支付標準」「藥品」或「特材」，再輸入關鍵字。藥品可以用代碼、中英文名稱、成分、ATC 代碼或藥商找；特材可以用代碼、品名、型號、許可證字號、藥商或廠牌找。
+    <div class="memo">先在最上面選「支付標準」「藥品」或「特材」，再輸入關鍵字。藥品的分類按鈕可以用「改依 ATC 分類／改依劑型分類」切換。藥品可以用代碼、中英文名稱、成分、ATC 代碼或藥商找；特材可以用代碼、品名、型號、許可證字號、藥商或廠牌找。
 
 多個關鍵字用空白分隔，須同時符合；全形、半形、大小寫都可以。勾「也搜尋備註」會連備註內容一起找，沒輸入關鍵字時勾不勾都一樣。
 
@@ -1260,8 +1295,13 @@ function loadKind(k){
   return loading[k];
 }
 /* 切換要查的資料種類 */
+/* 字體放大到按鈕放不下「圖示＋文字」時，把圖示收起來 */
+function fitKinds(){const k=$('kinds');k.classList.remove('noico');if([...k.querySelectorAll('button')].some(b=>b.scrollWidth>b.clientWidth+1))k.classList.add('noico')}
+window.addEventListener('resize',fitKinds);
 function syncKindUi(){
+  document.documentElement.dataset.k=kind;/* 不用 data-kind，避免和按鈕的 data-kind 混淆 */
   document.querySelectorAll('#kinds button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.kind===kind)));
+  fitKinds();
   $('q').placeholder=K().ph;
   const o=$('sort').options;o[1].textContent=K().sortLbl+'高→低';o[2].textContent=K().sortLbl+'低→高';
 }
@@ -1279,6 +1319,7 @@ async function setKind(k){
   if(isWide())clearDetail();
   return loadKind(k);
 }
+$('grpBtn').addEventListener('click',()=>{drugGroup=drugGroup==='atc'?'dose':'atc';store.set('nhi.drugGroup',drugGroup);st.part='';st.chap='';if(kind==='drug'&&SETS.drug)activate()});
 $('kinds').addEventListener('click',e=>{const b=e.target.closest('[data-kind]');if(b&&b.dataset.kind!==kind)setKind(b.dataset.kind)});
 async function loadData(){
   syncKindUi();
