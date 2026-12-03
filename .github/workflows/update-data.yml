@@ -1,4 +1,4 @@
-name: 每月更新支付標準資料
+name: 每月更新健保資料
 
 on:
   schedule:
@@ -16,19 +16,30 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - name: 重抓健保署資料
+      - name: 重抓支付標準
+        id: pay
+        continue-on-error: true
         run: python3 tools/update_data.py
+      - name: 重抓藥品與特材
+        id: extra
+        continue-on-error: true
+        run: python3 tools/update_extra.py
       - name: 提交更新
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data.json version.json
+          git add drug.json mat.json 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "沒有變動"
           else
             git commit -m "資料更新 $(date -u +%F)"
+            git pull --rebase
             git push
           fi
+      - name: 有任何一種資料沒更新成功就標示失敗
+        if: steps.pay.outcome == 'failure' || steps.extra.outcome == 'failure'
+        run: exit 1
