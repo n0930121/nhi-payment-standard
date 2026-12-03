@@ -126,6 +126,44 @@ def ing_text(x):
     return "／".join(parts)
 
 
+def files_text(x):
+    """給付規定章節對應的 PDF 檔名（順序與章節相同，沒有檔案的位置是空字串）。全部都沒有就回傳空字串。"""
+    names = ["" if n.strip() in ("", "X") else n.strip() for n in s(x.get("druG_UFILE_NAME_LIST")).split(",")]
+    return ",".join(names) if any(names) else ""
+
+
+RULE_API = "https://info.nhi.gov.tw/api/INAE2000/INAE2000S01/SQL0002?MemoCode="
+
+
+def fetch_rules(raw):
+    """特材給付規定全文。清單資料只帶第一段（memO_1），第二、三段要用給付規定代碼另外查。
+    查不到的代碼不放進結果，之後會退回用清單資料裡的第一段。"""
+    import urllib.parse
+    codes = sorted({s(x.get("memO_CODE")) for x in raw} - {"", "無"})
+    out = {}
+    for code in codes:
+        try:
+            req = urllib.request.Request(RULE_API + urllib.parse.quote(code), headers={
+                "Accept": "application/json", "Referer": MAT["source"],
+                "User-Agent": "Mozilla/5.0 (nhi-payment-standard monthly updater)",
+            })
+            with urllib.request.urlopen(req, timeout=60) as r:
+                j = json.loads(r.read().decode("utf-8"))
+            parts = []
+            for row in j or []:
+                for k in ("memO_1", "memO_2", "memO_3"):
+                    t = s(row.get(k))
+                    if t and t not in parts:
+                        parts.append(t)
+            if parts:
+                out[code] = "\n".join(parts)
+        except Exception as e:  # noqa: BLE001
+            print("[mat] 給付規定 %s 查詢失敗，改用清單裡的第一段：%s" % (code, e))
+        time.sleep(0.1)
+    print("[mat] 給付規定代碼 %d 個，查到全文 %d 個" % (len(codes), len(out)))
+    return out
+
+
 def build_drug(raw, meta):
     firms, doses, classes = Table(), Table(), Table()
     rows = []
@@ -140,11 +178,13 @@ def build_drug(raw, meta):
             firms.add(s(x.get("druggisT_NAME"))), doses.add(s(x.get("druG_DOSE"))),
             classes.add(s(x.get("druG_CLASSIFY_NAME"))), s(x.get("druG_GROUP_NAME")), s(x.get("atC_CODE")),
             s(x.get("paY_CODE_LIST")), s(x.get("memo")), s(x.get("oraL_TYPE")),
+            files_text(x),
         ])
     return {"meta": meta, "firms": firms.items, "doses": doses.items, "classes": classes.items, "rows": rows}
 
 
-def build_mat(raw, meta):
+def build_mat(raw, meta, rules=None):
+    rules = rules or {}
     firms, factories, memos = Table(), Table(), Table()
     rows = []
     for x in raw:
@@ -155,7 +195,7 @@ def build_mat(raw, meta):
             1 if s(x.get("examine")) == "是" else 0, s(x.get("n_EXAMINE_DATE")),
             "" if code == "無" else code, s(x.get("applyno")),
             firms.add(s(x.get("druggist"))), factories.add(s(x.get("factory"))),
-            s(x.get("catA_CODE")), s(x.get("speC_TABLE")), memos.add(s(x.get("memO_1"))),
+            s(x.get("catA_CODE")), s(x.get("speC_TABLE")), memos.add(rules.get(code) or s(x.get("memO_1"))),
         ])
     return {"meta": meta, "firms": firms.items, "factories": factories.items, "memos": memos.items, "rows": rows}
 
@@ -190,7 +230,7 @@ def run(cfg, dry):
         return None
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
     meta = {"source": cfg["source"], "scope": "目前給付中的品項", "fetchedAt": now, "count": len(raw)}
-    db = build_drug(raw, meta) if cfg["key"] == "drug" else build_mat(raw, meta)
+    db = build_drug(raw, meta) if cfg["key"] == "drug" else build_mat(raw, meta, fetch_rules(raw))
     if old:
         a = {json.dumps(r, ensure_ascii=False) for r in old["rows"]} if old.get("rows") else set()
         codes_old = {r[0] for r in old.get("rows", [])}
