@@ -1,7 +1,9 @@
 /* 健保支付標準查詢 — 離線快取
    外殼（index.html 等）：有網路就拿新版，沒網路用快取。
-   資料（data.json）：先用快取，新資料由頁面檢查 version.json 後寫入 nhi-data。 */
-const SHELL = 'nhi-shell-v32';
+   資料（data.json 支付標準、drug.json 藥品、mat.json 特材）：先用快取，新資料由頁面檢查 version.json 後寫入 nhi-data。
+   安裝時只先抓支付標準，藥品與特材由頁面在背景抓（檔案較大，不擋安裝）。 */
+const DATA_FILES = ['data.json', 'drug.json', 'mat.json'];
+const SHELL = 'nhi-shell-v33';
 const DATA = 'nhi-data';
 const SHELL_FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png'];
 
@@ -32,7 +34,7 @@ self.addEventListener('fetch', e => {
 
   if (name === 'version.json') return; // 一律走網路
 
-  if (name === 'data.json') {
+  if (DATA_FILES.includes(name)) {
     e.respondWith((async () => {
       const d = await caches.open(DATA);
       const key = url.origin + url.pathname;

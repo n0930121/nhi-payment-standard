@@ -1,7 +1,7 @@
 {
-  "name": "健保支付標準查詢",
-  "short_name": "支付標準",
-  "description": "健保醫療服務給付項目及支付標準離線查詢（非官方）",
+  "name": "健保項目查詢",
+  "short_name": "健保項目查詢",
+  "description": "健保支付標準、藥品、特材離線查詢（非官方）",
   "lang": "zh-Hant",
   "start_url": "./",
   "scope": "./",
