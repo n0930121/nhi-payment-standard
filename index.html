@@ -19,6 +19,15 @@
 (function(){
   var LV=[1,1.125,1.25,1.4],NAME=['標準','大','特大','最大'];
   function lv(){try{var v=parseInt(localStorage.getItem('nhi.font'),10);return v>=0&&v<LV.length?v:1}catch(e){return 1}}
+  /* 請瀏覽器重新讀一次版面寬度設定（內容等價、寫法不同，瀏覽器才會當成有變動）。一次載入最多試三次，避免來回觸發 */
+  var VPN=0;
+  function reVp(){
+    try{
+      if(VPN>=3||(screen.width||0)<600)return;VPN++;
+      var m=document.querySelector('meta[name=viewport]');if(!m)return;
+      var c=m.getAttribute('content');m.setAttribute('content',c.indexOf('initial-scale=1.0')>=0?c.replace('initial-scale=1.0','initial-scale=1'):c.replace('initial-scale=1','initial-scale=1.0'));
+    }catch(e){}
+  }
   function fit(){
     try{
       var d=document.documentElement,k=LV[lv()];
@@ -28,6 +37,12 @@
          曾因此把字放大成兩三倍，要重新整理才恢復。橫放一律不啟用。 */
       var sw=Math.min(screen.width||1e9,screen.height||1e9);
       if(navigator.maxTouchPoints>0&&lw<lh&&sw<=600&&lw>=900&&lw>sw*1.25)k=k*Math.min(lw/sw,4);
+      /* 第二種情況（摺疊機實機紀錄，2026-12-04）：Chrome 在摺疊機上用「電腦版網站」模式，收合到外螢幕時版面變成 980 寬再縮小顯示；
+         再展開後版面沒有變回來，仍是 980 寬、整頁縮成 0.77 倍（重新整理也一樣）。這時螢幕不算小，上面那條規則不會啟用，
+         整個畫面會偏小，細線、邊緣也會因為非整數縮放而走樣。判斷依據是「可視區縮放小於 1」：這個工具不允許使用者縮放，
+         正常情況一定是 1，小於 1 就代表版面比螢幕寬。照縮放比例把字級放大回來，並請瀏覽器重新套用一次版面寬度設定。 */
+      var vs=1;try{vs=window.visualViewport&&window.visualViewport.scale||1}catch(e){}
+      if(navigator.maxTouchPoints>0&&lw>=900&&vs<0.9){k=Math.max(k,LV[lv()]*Math.min(1/vs,4));reVp()}
       d.style.fontSize=(16*k)+'px';
       var w=lw>=640&&lw/(16*k)>=36&&lh/(16*k)>=30;d.classList.toggle('wide',w);
       /* 電腦螢幕（寬度夠放「側欄＋明細」）另外排版；摺疊機展開、平板直放不算 */
@@ -731,7 +746,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='57';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
+const APP_VER='58';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
 const APP_SHOW=String(+APP_VER-49);     /* 給使用者看的版本：內部 50 = v1、51 = v2、52 = v3…（使用者 2026-12-04 指定），畫面只顯示這個 */
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
