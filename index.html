@@ -50,7 +50,7 @@
   }
   window.__fitlog=function(){var p='';try{p=localStorage.getItem('nhi.fitlog.prev')||''}catch(e){}return{cur:LOG.join(' | '),prev:p}};
   /* 外觀：亮暗與種類（標題區顏色），畫面出現前就套用，避免閃一下 */
-  var HD={light:{pay:'#123650',drug:'#544b6e',mat:'#1c483e',all:'#c5c4c0'},dark:{pay:'#0d1b27',drug:'#1f1b2b',mat:'#0f2520',all:'#3a3c40'}};
+  var HD={light:{pay:'#123650',drug:'#544b6e',mat:'#1c483e',all:'#d8c992'},dark:{pay:'#0d1b27',drug:'#1f1b2b',mat:'#0f2520',all:'#3d3622'}};
   function get(k,d){try{var v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}}
   var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
   function look(){
@@ -354,11 +354,11 @@ html.wide .item.sel{box-shadow:inset 0 0 0 .14rem var(--pri-mid)}
 html{--kc:#16557a;--kc-ink:#fff;--kc-soft:#dce8f0;--hd:#123650;--ul:#7fc4ec;--pri:#16557a;--pri-ink:#fff;--pri-soft:#dce8f0;--pri-mid:#7fa3bc}
 html[data-k=drug]{--kc:#6d5f8f;--kc-ink:#fff;--kc-soft:#e6e1ee;--hd:#544b6e;--ul:#c9bde6;--pri:#6d5f8f;--pri-ink:#fff;--pri-soft:#e6e1ee;--pri-mid:#a69cbf}
 html[data-k=mat]{--kc:#2f7364;--kc-ink:#fff;--kc-soft:#dcebe6;--hd:#1c483e;--ul:#8ed6c2;--pri:#2f7364;--pri-ink:#fff;--pri-soft:#dcebe6;--pri-mid:#86b3a8}
-html[data-k=all]{--kc:#5f6368;--kc-ink:#fff;--kc-soft:#e4e4e1;--hd:#c5c4c0;--ul:#4a4e54;--pri:#5f6368;--pri-ink:#fff;--pri-soft:#e4e4e1;--pri-mid:#9a9c9f;--hd-ink:#2f3338;--hd-mut:rgba(47,51,56,.62);--hd-btn:rgba(47,51,56,.1)}
+html[data-k=all]{--kc:#8a7636;--kc-ink:#fff;--kc-soft:#efe8cf;--hd:#d8c992;--ul:#6b5e2e;--pri:#8a7636;--pri-ink:#fff;--pri-soft:#efe8cf;--pri-mid:#b7a970;--hd-ink:#3a3423;--hd-mut:rgba(58,52,35,.64);--hd-btn:rgba(58,52,35,.11)}
 html[data-mode=dark]{--kc:#7fc4ec;--kc-ink:#0d1b27;--kc-soft:#1e3546;--hd:#0d1b27;--ul:#7fc4ec;--pri:#7fc4ec;--pri-ink:#0d1b27;--pri-soft:#1e3546;--pri-mid:#4e86a8}
 html[data-mode=dark][data-k=drug]{--kc:#c3b6e6;--kc-ink:#0d1b27;--kc-soft:#2e2940;--hd:#1f1b2b;--ul:#c3b6e6;--pri:#c3b6e6;--pri-ink:#0d1b27;--pri-soft:#2e2940;--pri-mid:#8478a6}
 html[data-mode=dark][data-k=mat]{--kc:#8ed6c2;--kc-ink:#0d1b27;--kc-soft:#1b3530;--hd:#0f2520;--ul:#8ed6c2;--pri:#8ed6c2;--pri-ink:#0d1b27;--pri-soft:#1b3530;--pri-mid:#5a9486}
-html[data-mode=dark][data-k=all]{--kc:#c9cbce;--kc-ink:#1d1f22;--kc-soft:#2f3236;--hd:#3a3c40;--ul:#c9cbce;--pri:#c9cbce;--pri-ink:#1d1f22;--pri-soft:#2f3236;--pri-mid:#7b7e83;--hd-ink:#fff;--hd-mut:rgba(255,255,255,.68);--hd-btn:rgba(255,255,255,.13)}
+html[data-mode=dark][data-k=all]{--kc:#e0cf95;--kc-ink:#2a2412;--kc-soft:#38321f;--hd:#3d3622;--ul:#e0cf95;--pri:#e0cf95;--pri-ink:#2a2412;--pri-soft:#38321f;--pri-mid:#968a5c;--hd-ink:#fff;--hd-mut:rgba(255,255,255,.68);--hd-btn:rgba(255,255,255,.13)}
 .kinds button{padding:0 .3rem;white-space:nowrap;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:.35rem}
 .kinds svg{width:1.15rem;height:1.15rem;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .kinds.noico svg{display:none}
@@ -433,9 +433,9 @@ header{padding-top:0}
 .hd h1{font-size:1.15rem;display:flex;align-items:center;gap:.5rem}
 .logo{width:1.6rem;height:1.6rem;border-radius:.42rem;background:#fff;color:var(--hd);display:grid;place-items:center;flex:none;transition:color .25s}
 .logo svg{width:1rem;height:1rem;stroke-width:3}
-html[data-mode=light][data-k=all] .logo{background:#2f3338;color:#fff}
-html[data-mode=light][data-k=all] .hd .asof.inst{background:#2f3338;color:#fff}
-html[data-mode=light][data-k=all] .search input:focus{box-shadow:0 0 0 .2rem rgba(47,51,56,.22)}
+html[data-mode=light][data-k=all] .logo{background:#3a3423;color:#fff}
+html[data-mode=light][data-k=all] .hd .asof.inst{background:#3a3423;color:#fff}
+html[data-mode=light][data-k=all] .search input:focus{box-shadow:0 0 0 .2rem rgba(58,52,35,.22)}
 .hd .asof{background:var(--hd-btn);color:var(--hd-ink);border-radius:.5rem}
 .hd .asof.warn{background:var(--warn-soft);color:var(--warn)}
 .hd .asof.inst{background:#fff;color:var(--hd);font-weight:600}
@@ -711,7 +711,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='47';
+const APP_VER='48';
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
@@ -746,7 +746,7 @@ const KINDS={
   all:{label:'綜合',file:'',unit:'',lbl:'點數／價格',sortLbl:'點數／價格',ph:'三類一起找：輸入代碼或名稱',src:'',srcName:'',other:'其他'}
 };
 const DATA_KINDS=['pay','drug','mat'];          /* 真正有資料檔的三種 */
-const KCOL={pay:'#587087',drug:'#9a6652',mat:'#4f7f73'};
+const KCOL={pay:'#3f7ea6',drug:'#8a7bb0',mat:'#4f9482'};
 const SPECIAL='★◷⌛✧△-';                        /* 不是「分類」的特殊按鈕：收藏、最近、將停止、新生效、異動、其他 */
 let kind=store.get('nhi.kind','pay');if(!KINDS[kind])kind='pay';
 const SETS={};                                 /* 已載入的資料：種類 → {db,items,codeMap} */
