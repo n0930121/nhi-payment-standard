@@ -439,6 +439,48 @@ html[data-k=all]{--kc:var(--pri);--kc-ink:var(--pri-ink);--kc-soft:var(--pri-sof
 html[data-mode=dark] .item.k-pay,html[data-mode=dark] .hero.k-pay{--kc:#a9bdcf;--kc-soft:rgba(169,189,207,.16)}
 html[data-mode=dark] .item.k-drug,html[data-mode=dark] .hero.k-drug{--kc:#dcae98;--kc-soft:rgba(220,174,152,.16)}
 html[data-mode=dark] .item.k-mat,html[data-mode=dark] .hero.k-mat{--kc:#9fc9bd;--kc-soft:rgba(159,201,189,.16)}
+/* 「更多」選單（工具列、明細下方共用） */
+.mwrap{position:relative;display:inline-flex}
+.menu{position:absolute;top:calc(100% + .35rem);left:0;z-index:30;display:flex;flex-direction:column;gap:.35rem;min-width:11.5rem;padding:.5rem;border-radius:.95rem;
+  background:var(--surface);box-shadow:0 .5rem 1.6rem rgba(0,0,0,.28);border:.0625rem solid var(--line)}
+.menu.up{top:auto;bottom:calc(100% + .45rem);left:auto;right:0}
+.menu .tbtn,.menu label,.menu .btn{width:100%;height:2.6rem;justify-content:flex-start;text-align:left;box-sizing:border-box;flex:none;max-width:none}
+.menu .btn{border-radius:.65rem;font-size:.92rem;padding:0 .8rem}
+.actions .mwrap{flex:0 0 auto}
+.actions .mwrap>.btn{padding:0 1.05rem;flex:none}
+.tools .menu{left:auto;right:0}
+/* 分類按鈕分兩列：上面是狀態（全部、收藏、最近…），下面是分類 */
+#chips .chips+.chips{margin-top:-.2rem}
+/* 卡片右上角的快捷鈕：收藏、加入比較籃 */
+.item{position:relative}
+.qa{position:absolute;right:.7rem;bottom:.55rem;display:inline-flex;gap:.1rem}
+/* 卡片最後一行留位置給右下角的快捷鈕 */
+.item>.name:last-child,.item>.en:last-child,.item>.snip:last-child,.item>.meta:last-child{padding-right:4.3rem}
+.qb{width:1.95rem;height:1.95rem;display:inline-grid;place-items:center;border-radius:50%;color:var(--sub);opacity:.75}
+.qb svg{width:1.08rem;height:1.08rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.qb.on{color:var(--pri);background:var(--pri-soft);opacity:1}
+.qb.on svg{fill:currentColor}
+.item.pick .qa{display:none}
+.item.pick::after{content:"";position:absolute;right:.9rem;bottom:.8rem;width:1.35rem;height:1.35rem;border-radius:.4rem;box-shadow:inset 0 0 0 .12rem var(--sub);background:var(--surface)}
+.item.pick.picked::after{background:var(--pri);box-shadow:none;content:"✓";color:var(--pri-ink);display:grid;place-items:center;font-size:.9rem;font-weight:700}
+.item.pick.picked{box-shadow:inset 0 0 0 .14rem var(--pri-mid)}
+/* 目前套用的條件 */
+.conds{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:0 0 .7rem}
+.conds .chip.sm{background:var(--pri-soft);color:var(--pri);gap:.35rem}
+.conds .chip.sm[data-cond=all]{background:none;color:var(--sub);text-decoration:underline}
+.sugg{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;align-items:center;margin-top:.9rem}
+/* 底部浮動列：比較籃、整批管理 */
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + .8rem);z-index:6;display:flex;gap:.4rem;align-items:center;
+  background:var(--ink);color:var(--bg);border-radius:1.5rem;padding:.4rem .45rem .4rem 1rem;box-shadow:0 .4rem 1.2rem rgba(0,0,0,.32);font-size:.88rem;white-space:nowrap;max-width:calc(100vw - 1.2rem)}
+.dock .tbtn{background:var(--bg);color:var(--ink);height:2.2rem;border-radius:1.1rem;box-shadow:none}
+.dock .tbtn.danger{background:var(--warn-soft);color:var(--warn)}
+html.wide .dock{left:21%}
+html.desk .dock{left:calc(var(--gut) + var(--lw)/2)}
+body.has-dock main{padding-bottom:5.5rem}
+body.has-dock .fab{bottom:calc(env(safe-area-inset-bottom) + 4.4rem)}
+.asof.warn{background:var(--warn-soft);color:var(--warn)}
+details.fold{margin:.9rem .1rem 0}
+details.fold summary{cursor:pointer;color:var(--sub);font-size:.9rem;padding:.4rem .3rem}
 /* 搜尋紀錄 */
 .qhist{padding-bottom:.55rem}
 .qhist .chip.sm[data-qclear]{background:none;color:var(--sub);text-decoration:underline}
@@ -505,7 +547,7 @@ html.wide .item{scroll-margin-top:calc(var(--hh,10rem) + .5rem)}
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <div class="chips qhist" id="qhist" role="group" aria-label="最近搜尋過的關鍵字" hidden></div>
-    <div class="chips" id="chips" role="group" aria-label="分類"></div>
+    <div id="chips" role="group" aria-label="分類"><div class="chips" id="chipsA"></div><div class="chips" id="chipsB"></div></div>
     <div class="chips" id="chips2" role="group" aria-label="細分類" hidden></div>
     <div class="tools">
       <select id="sort" aria-label="排序">
@@ -513,11 +555,15 @@ html.wide .item{scroll-margin-top:calc(var(--hh,10rem) + .5rem)}
         <option value="desc">點數高→低</option>
         <option value="asc">點數低→高</option>
       </select>
-      <label><input type="checkbox" id="memo">也搜尋備註</label>
-      <button class="tbtn" type="button" id="multiBtn" aria-label="多筆查詢">多筆</button>
       <button class="tbtn" type="button" id="fBtn" aria-pressed="false">篩選</button>
-      <button class="tbtn" type="button" id="grpBtn" hidden></button>
-      <button class="tbtn" type="button" id="expBtn" hidden>匯出</button>
+      <span class="mwrap" id="moreBox"><button class="tbtn" type="button" id="moreBtn" aria-haspopup="true" aria-expanded="false">更多</button>
+        <span class="menu" id="moreMenu" hidden>
+          <label><input type="checkbox" id="memo">也搜尋備註</label>
+          <button class="tbtn" type="button" id="multiBtn">多筆查詢</button>
+          <button class="tbtn" type="button" id="expBtn" hidden>匯出 Excel</button>
+          <button class="tbtn" type="button" id="grpBtn" hidden></button>
+          <button class="tbtn" type="button" id="bulkBtn" hidden>整批管理收藏</button>
+        </span></span>
       <span class="count" id="count"></span>
     </div>
     <div class="filt" id="filt" hidden>
@@ -539,6 +585,8 @@ html.wide .item{scroll-margin-top:calc(var(--hh,10rem) + .5rem)}
       <button type="button" id="installX" class="x" aria-label="不再顯示安裝提示"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </span>
   </div>
+  <div class="callout" id="staleBar" hidden style="margin-bottom:.7rem;align-items:center"><span id="staleTxt" style="flex:1"></span><button class="tbtn" type="button" id="staleChk">檢查更新</button></div>
+  <div class="conds" id="conds" hidden></div>
   <div class="chgbar" id="chgBar" hidden><span id="chgTxt"></span><button class="tbtn" type="button" id="chgSee">查看</button><button class="tbtn" type="button" id="chgX" aria-label="知道了，不再提醒這一次的異動">知道了</button></div>
   <div id="home" hidden></div>
   <div class="list" id="list"></div>
@@ -553,7 +601,6 @@ html.wide .item{scroll-margin-top:calc(var(--hh,10rem) + .5rem)}
     <span class="code" id="dCode"></span>
     <span class="grow"></span>
     <button class="tbtn" type="button" id="dPrev" hidden></button>
-    <button class="tbtn" type="button" id="dPrint" title="列印或存成 PDF">列印</button>
   </div>
   <div class="sheet-body" id="dBody"></div>
   <div class="actions" id="dActions"></div>
@@ -570,6 +617,8 @@ html.wide .item{scroll-margin-top:calc(var(--hh,10rem) + .5rem)}
   <div class="sheet-body">
     <textarea class="note" id="mIn" rows="4" autocapitalize="characters" autocomplete="off" spellcheck="false"
       placeholder="貼上多個代碼，用空白、逗號或換行分隔。&#10;代碼不用打完整。"></textarea>
+    <div class="chips" id="mCombos" style="margin:.55rem 0 0;padding:0 0 .1rem;flex-wrap:wrap;overflow:visible;row-gap:.4rem"></div>
+    <div class="grpnew" id="mComboNew" hidden><input id="mComboIn" maxlength="16" placeholder="組合名稱，例如：胃鏡＋切片"><button class="tbtn" type="button" id="mComboOk">儲存</button></div>
     <div id="mOut"></div>
   </div>
   <div class="actions">
@@ -612,6 +661,8 @@ html.wide .item{scroll-margin-top:calc(var(--hh,10rem) + .5rem)}
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<div class="dock" id="cmpBar" hidden><span id="cmpTxt"></span><button class="tbtn" type="button" id="cmpGo">並排比較</button><button class="tbtn" type="button" id="cmpClr">清空</button></div>
+<div class="dock" id="bulkBar" hidden><span id="bulkTxt"></span><button class="tbtn" type="button" id="bulkAll">全選</button><button class="tbtn" type="button" id="bulkGrp">分組</button><button class="tbtn danger" type="button" id="bulkDel">取消收藏</button><button class="tbtn" type="button" id="bulkDone">完成</button></div>
 <div id="printArea" aria-hidden="true"></div>
 <script>
 /* QR Code 產生器：qrcode-generator 1.4.4, Copyright (c) 2009 Kazuhiko Arase, MIT license (http://www.d-project.com/)。
@@ -628,7 +679,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='40';
+const APP_VER='41';
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
@@ -641,6 +692,13 @@ function pick(code){
   const l=codeMap.get(String(code).toUpperCase());if(!l)return null;
   return l.find(x=>!x.future)||l[0];
 }
+let cmp=store.get('nhi.cmp',[]);if(!Array.isArray(cmp))cmp=[];   /* 比較籃：['種類:代碼', ...] */
+let combos=store.get('nhi.combos',[]);if(!Array.isArray(combos))combos=[];   /* 常用組合：[{n:名稱,k:種類,c:代碼文字}] */
+const bulk={on:false,sel:new Set()};              /* 收藏的整批管理 */
+const cmpKey=x=>x.k+':'+x.code;
+const CMPICO='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="6.500" height="14" rx="1.500"/><rect x="13.500" y="5" width="6.500" height="14" rx="1.500"/></svg>';
+let chipName={};                                  /* 分類按鈕的代號 → 顯示文字（條件列用） */
+let runSeq=0;
 let favGroups=store.get('nhi.favGroups',{});     /* 收藏分組：{代碼:分組名稱} */
 let CH={};                                        /* 最近一次資料異動（changes.json）：種類 → {from,to,added,addedSet,changed,removed} */
 const chgOf=x=>{const c=CH[x.k];if(!c)return null;return c.changed[x.code]||(c.addedSet.has(x.code)?['新增']:null)};
@@ -804,10 +862,16 @@ function activate(){
   chips.push(...parts.map(p=>[p,p]));
   if(items.some(x=>!x.part))chips.push(['-',kind==='drug'&&drugGroup==='atc'?'未列 ATC':K().other]);
   $('grpBtn').hidden=kind!=='drug';$('grpBtn').textContent=drugGroup==='atc'?'改依劑型分類':'改依 ATC 分類';
+  chipName={};chips.forEach(c=>{chipName[c[0]]=c[1]});
   if(!chips.some(c=>c[0]===st.part)){st.part='';st.chap=''}
-  $('chips').innerHTML=chips.map(([v,t])=>`<button class="chip" type="button" data-part="${esc(v)}" aria-pressed="${v===st.part}">${v&&(v==='-'||!SPECIAL.includes(v))?dotOf(v==='-'?'':v):''}${esc(t)}</button>`).join('');
+  const chipHtml=([v,t])=>`<button class="chip" type="button" data-part="${esc(v)}" aria-pressed="${v===st.part}">${v&&(v==='-'||!SPECIAL.includes(v))?dotOf(v==='-'?'':v):''}${esc(t)}</button>`;
+  /* 上面一列是狀態（全部、收藏、最近、異動、新生效、將停止），下面一列是分類 */
+  const isState=c=>c[0]===''||(SPECIAL.includes(c[0])&&c[0]!=='-');
+  $('chipsA').innerHTML=chips.filter(isState).map(chipHtml).join('');
+  const cb=chips.filter(c=>!isState(c));$('chipsB').innerHTML=cb.map(chipHtml).join('');$('chipsB').hidden=!cb.length;
   syncFilt();
   $('asofText').textContent='資料 '+fmtDate(DB.meta.fetchedAt);
+  staleCheck();
   fillChap();run();
 }
 
@@ -830,8 +894,13 @@ function fillChap(){
 }
 
 function run(keep){
-  const toks=norm(st.q).split(/[\s|]+/).filter(Boolean);
+  /* 關鍵字裡的「=1575」「>10000」「<=500」當成點數（價格）條件，其餘是文字 */
+  const ops=[];
+  const toks=norm(st.q).split(/[\s|]+/).filter(Boolean).filter(t=>{const m=/^(>=|<=|=|>|<)(\d+(?:\.\d+)?)$/.exec(t);if(!m)return true;ops.push([m[1],+m[2]]);return false});
+  const seq=++runSeq;
+  if(st.part!=='★'&&bulk.on){bulk.on=false;bulk.sel.clear()}
   let out=items;
+  if(ops.length)out=out.filter(x=>ops.every(([o,v])=>o==='='?x.pts===v:o==='>'?x.pts>v:o==='<'?x.pts<v:o==='>='?x.pts>=v:x.pts<=v));
   if(st.part==='★'){out=out.filter(x=>favs.has(x.code));if(st.chap)out=out.filter(x=>st.chap==='∅'?!favGroups[x.code]:favGroups[x.code]===st.chap)}
   else if(st.part==='◷')out=recents.map(c=>pick(c)).filter(Boolean);
   else if(st.part==='△')out=out.filter(x=>chgOf(x));
@@ -870,6 +939,10 @@ function run(keep){
   const em=$('empty');
   if(!out.length){em.hidden=false;em.textContent=st.part==='◷'&&!toks.length?'還沒有查看紀錄。點開過的項目會出現在這裡。':st.part==='★'&&!toks.length?'還沒有收藏。打開項目後按「收藏」就會出現在這裡。':filtCount()?'找不到符合的項目。目前有開「篩選」條件，可以放寬或按「清除篩選」。':'找不到符合的項目，試試較短的關鍵字，或勾選「也搜尋備註」。'}
   else em.hidden=true;
+  /* 查不到時，看看另外兩類有沒有符合的 */
+  if(!out.length&&toks.length&&kind!=='all'&&!st.part&&!filtCount()&&!st.ingr)suggestOther(seq,toks);
+  $('bulkBtn').hidden=!(st.part==='★'&&out.length);$('bulkBtn').textContent=bulk.on?'結束整批管理':'整批管理收藏';
+  renderConds();syncDocks();
   $('expBtn').hidden=!out.length;/* 目前篩選出來的清單都可以匯出 */
   run.toks=toks;renderHome(toks);more();
   window.scrollTo(0,0);
@@ -910,7 +983,8 @@ function card(x,toks){
         snip=(a>0?'…':'')+flat.slice(a,a+60)+(a+60<flat.length?'…':'');
       }
     }
-    return `<button class="item k-${x.k}${String(x.i)===$('dlg').dataset.i&&isWide()?' sel':''}" type="button" data-i="${x.i}">
+    const qa=`<span class="qa"><span class="qb${favs.has(x.code)?' on':''}" data-qfav role="button" aria-label="${favs.has(x.code)?'取消收藏':'收藏'}" title="${favs.has(x.code)?'取消收藏':'收藏'}">${STAR}</span><span class="qb${cmp.includes(cmpKey(x))?' on':''}" data-qcmp role="button" aria-label="加入比較籃" title="加入比較籃">${CMPICO}</span></span>`;
+    return `<button class="item k-${x.k}${String(x.i)===$('dlg').dataset.i&&isWide()?' sel':''}${bulk.on?' pick'+(bulk.sel.has(x.code)?' picked':''):''}" type="button" data-i="${x.i}">${qa}
       <span class="top"><span class="code" data-copy="${esc(x.code)}" title="點一下複製代碼">${hl(x.code,toks)}${COPY}</span>${kind==='mat'&&!x.lbl?'':`<span class="cat">${dotOf(x.part)}${esc(lab)}</span>`}</span>
       <span class="pts">${P(x)}<small>${U(x)}</small></span>
       <span class="name">${hl(x.name,toks)}</span>
@@ -925,12 +999,13 @@ function card(x,toks){
 let homeFirst=null;
 function renderHome(toks){
   const h=$('home');homeFirst=null;
-  if(st.ingr){h.innerHTML=`<div class="chgbar"><span>同成分的所有品項：${esc(st.ingr)}</span><button class="tbtn" type="button" data-ingrx>取消</button></div>`;h.hidden=false;return}
   if(st.part==='△'&&!toks.length){h.innerHTML=chgSummary();h.hidden=false;return}
   if(toks.length||st.part!==''||filtCount()){h.hidden=true;h.innerHTML='';return}
   const rec=recents.map(c=>pick(c)).filter(Boolean),fav=[...favs].reverse().map(c=>pick(c)).filter(Boolean);
   let html='';
   if(!store.get('nhi.guideSeen',false))html+='<div class="chgbar"><span>第一次用？這裡有功能總覽。</span><button class="tbtn" type="button" data-guide>使用說明</button><button class="tbtn" type="button" data-guidex>不用了</button></div>';
+  const cbs=combos.map((c,n)=>[c,n]).filter(([c])=>kind==='all'||c.k===kind);
+  if(cbs.length)html+=`<div class="sec-row"><span class="sec">常用組合</span></div><div class="chips" style="flex-wrap:wrap;overflow:visible;margin:0 0 .6rem;padding:0;row-gap:.4rem">${cbs.map(([c,n])=>`<button class="chip sm" type="button" data-combo="${n}">${esc(c.n)}</button>`).join('')}</div>`;
   if(rec.length)html+=`<div class="sec-row"><span class="sec">最近查看</span>${rec.length>4?`<button class="tbtn" type="button" data-goto="◷">全部 ${rec.length} 筆</button>`:''}</div><div class="list">${rec.slice(0,4).map(x=>card(x,[])).join('')}</div>`;
   if(fav.length)html+=`<div class="sec-row"><span class="sec">我的收藏</span>${fav.length>6?`<button class="tbtn" type="button" data-goto="★">全部 ${fav.length} 筆</button>`:''}</div><div class="list">${fav.slice(0,6).map(x=>card(x,[])).join('')}</div>`;
   if(!html)html='<div class="memo" style="margin-bottom:.6rem">輸入代碼或名稱開始查詢。\n點開過的項目和你收藏的項目，之後會顯示在這裡。</div>';
@@ -1048,7 +1123,12 @@ function openItem(i,opt){
   $('dActions').innerHTML=`
     <button class="btn primary${fav?' on':''}" type="button" data-act="fav">${STAR}${fav?'已收藏':'收藏'}</button>
     <button class="btn" type="button" data-act="copy">複製代碼</button>
-    <button class="btn" type="button" data-act="share">分享</button>`;
+    <button class="btn" type="button" data-act="share">分享</button>
+    <span class="mwrap"><button class="btn" type="button" data-act="more" aria-haspopup="true">更多</button>
+      <span class="menu up" id="dMenu" hidden>
+        <button class="btn" type="button" data-act="cmp">${cmp.includes(cmpKey(x))?'從比較籃移除':'加入比較籃'}</button>
+        <button class="btn" type="button" data-act="print" id="dPrint">列印／存成 PDF</button>
+      </span></span>`;
   $('dlg').dataset.i=i;$('dBody').scrollTop=0;
   markSel(i);showDetail();
 }
@@ -1099,11 +1179,13 @@ $('dBody').addEventListener('change',e=>{if(e.target.id==='dNote'){store.set('nh
 $('dActions').addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const x=items[+$('dlg').dataset.i];
+  if(b.dataset.act==='more'){$('dMenu').hidden=!$('dMenu').hidden;return}
+  if($('dMenu'))$('dMenu').hidden=true;
   if(b.dataset.act==='fav'){
-    if(favs.has(x.code)){favs.delete(x.code);if(favGroups[x.code]){delete favGroups[x.code];store.set('nhi.favGroups',favGroups)}}else favs.add(x.code);
-    store.set('nhi.favs',[...favs]);openItem(x.i,{keepStack:true});
+    toggleFav(x);openItem(x.i,{keepStack:true});
     refreshList();
-    toast(favs.has(x.code)?'已加入收藏':'已取消收藏');
+  }else if(b.dataset.act==='cmp'){toggleCmp(x);openItem(x.i,{keepStack:true});refreshList();
+  }else if(b.dataset.act==='print'){printDetail();
   }else if(b.dataset.act==='copy'){
     toast(await copyText(x.code)?'已複製 '+x.code:'無法複製，請手動選取');
   }else if(b.dataset.act==='share'){
@@ -1200,7 +1282,7 @@ function openRow(e,n){
       </div>`:`<div class="mrow miss"><span class="code">${esc(e.code)}</span><span class="pts"></span><span class="name">查不到這個代碼</span></div>`;
 }
 function renderMulti(){
-  multi=parseMulti($('mIn').value);store.set(multiKey(),$('mIn').value);
+  multi=parseMulti($('mIn').value);store.set(multiKey(),$('mIn').value);renderCombos();
   if(!multi.length){$('mOut').innerHTML=`<div class="empty">貼上${kind==='all'?'':K().label}代碼後${kind==='all'?'（支付標準、藥品、特材可以混著貼）':''}，這裡會列出每一筆的名稱、${K().lbl}和合計。<br>代碼不用打完整${kind==='pay'?'，例如打 28016 就會找到 28016C':'，打前面幾碼就會列出符合的讓你選'}。</div>`;return}
   const found=multi.filter(e=>e.item),pend=multi.filter(e=>!e.item&&e.cands.length).length,miss=multi.length-found.length-pend;
   /* 合計依單位分開算（綜合時點和元不能加在一起） */
@@ -1310,7 +1392,7 @@ $('look').addEventListener('click',e=>{
 
 /* ---------- 收藏備份與還原 ---------- */
 function backupOut(){
-  const data={type:'nhi-payment-standard-backup',version:1,exportedAt:new Date().toISOString(),favs:[...favs],notes,recents,groups:favGroups};
+  const data={type:'nhi-payment-standard-backup',version:1,exportedAt:new Date().toISOString(),favs:[...favs],notes,recents,groups:favGroups,combos};
   saveBlob(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}),'NHI-backup-'+stamp()+'.json');
   toast('已備份 '+favs.size+' 筆收藏');
 }
@@ -1322,7 +1404,8 @@ function backupApply(text){
   if(d.notes&&typeof d.notes==='object')for(const k of Object.keys(d.notes)){const v=d.notes[k];if(typeof v==='string'&&v.trim()&&k.length<=20)notes[k]=v.slice(0,500)}
   if(Array.isArray(d.recents))recents=[...recents,...d.recents.filter(c=>typeof c==='string'&&!recents.includes(c))].slice(0,20);
   if(d.groups&&typeof d.groups==='object')for(const k of Object.keys(d.groups)){const v=d.groups[k];if(typeof v==='string'&&v.trim()&&k.length<=20&&favs.has(k))favGroups[k]=v.trim().slice(0,12)}
-  store.set('nhi.favs',[...favs]);store.set('nhi.notes',notes);store.set('nhi.recent',recents);store.set('nhi.favGroups',favGroups);
+  if(Array.isArray(d.combos))d.combos.slice(0,30).forEach(c=>{if(c&&typeof c.n==='string'&&typeof c.c==='string'&&KINDS[c.k]&&!combos.some(x=>x.n===c.n&&x.k===c.k))combos.push({n:c.n.slice(0,16),k:c.k,c:c.c.slice(0,2000)})});
+  store.set('nhi.favs',[...favs]);store.set('nhi.notes',notes);store.set('nhi.recent',recents);store.set('nhi.favGroups',favGroups);store.set('nhi.combos',combos);
   refreshList();
   toast('已還原，新增 '+(favs.size-before)+' 筆收藏（共 '+favs.size+' 筆）');return true;
 }
@@ -1340,12 +1423,17 @@ function showAbout(){
     return f?esc(fmtDate(f))+(c?'・'+c.toLocaleString()+' 筆':''):'尚未載入';};
   $('aTitle').textContent='關於這個 APP';
   $('aBody').innerHTML=`<div class="actions" style="padding:0 0 .7rem;border:0"><button class="btn primary" type="button" id="guideBtn">使用說明</button></div>
+    <div class="sec">資料</div>
     <div class="card">
       <div class="row"><dt>程式版本</dt><dd>第 ${APP_VER} 版</dd></div>
       ${DATA_KINDS.map(k=>`<div class="row"><dt>${KINDS[k].label}資料</dt><dd>${info(k)}</dd></div>`).join('')}
       <div class="row"><dt>範圍</dt><dd>目前給付中的項目</dd></div>
     </div>
     <p>這不是健保署官方 APP。資料是某一天抓下來的副本（每月自動更新一次），健保署調整後要等資料更新才會反映，申報請以健保署公告為準。</p>
+    <div class="actions" style="padding:.2rem 0 .3rem;border:0"><button class="btn" type="button" id="chk">檢查資料更新</button></div>
+    <div class="sec">我的收藏</div>
+    <div class="memo">收藏、分組、註記、常用組合和最近查看只存在這台裝置。換裝置時先「備份」，到另一台再「還原」（還原是合併，不會刪掉原有的）。「分享收藏」會產生連結和 QR Code 給同事，不含你的註記。</div>
+    <div class="actions" style="padding:.7rem 0 .3rem;border:0"><button class="btn" type="button" id="bkOut">備份收藏</button><button class="btn" type="button" id="bkIn">還原備份</button><button class="btn" type="button" id="bkShare">分享收藏</button></div>
     <div class="sec">安裝到手機</div>
     <div class="callout" id="instState" style="${standalone||deferred?'background:var(--pri-soft);color:var(--ink)':''}">${standalone?'目前是從已安裝的 APP 開啟，不用再安裝。':deferred?'這個瀏覽器可以安裝，按下面的按鈕就會跳出安裝視窗。':'這個瀏覽器目前沒有提供安裝視窗。常見原因：主畫面上已經裝過這個 APP（選單裡會變成「開啟」）、網頁是從別的 APP 裡打開的、或瀏覽器不支援。請照下面的選單方式操作。'}</div>
     ${!standalone&&deferred?'<div class="actions" style="padding:.7rem 0 .6rem;border:0"><button class="btn primary" type="button" id="instNow">安裝到主畫面</button></div>':''}
@@ -1354,23 +1442,11 @@ Android（Samsung Internet）：下方選單 →「新增頁面至」→「主�
 iPhone（Safari）：下方分享鈕 →「加入主畫面」。
 
 如果選單裡找不到安裝選項，通常是因為這個網頁是從別的 APP 裡打開的。請先按右上角「⋮」→「在 Chrome 中開啟」，再安裝。</div>
-    <div class="sec">搜尋方式</div>
-    <div class="memo">完整的功能介紹請按最上面的「使用說明」。
-
-先在最上面選「支付標準」「藥品」或「特材」，再輸入關鍵字；選「綜合」可以三類一起找。藥品的分類按鈕可以用「改依 ATC 分類／改依劑型分類」切換。藥品可以用代碼、中英文名稱、成分、ATC 代碼或藥商找；特材可以用代碼、品名、型號、許可證字號、藥商或廠牌找。
-
-多個關鍵字用空白分隔，須同時符合；全形、半形、大小寫都可以。勾「也搜尋備註」會連備註內容一起找，沒輸入關鍵字時勾不勾都一樣。
-
-清單上點代碼旁的小圖示可以直接複製代碼；「分享」會附上連結，對方點開就到同一筆。
-
-備註裡出現的其他代碼可以直接點；「多筆查詢」可一次貼上多個代碼算合計；「最近」會記住最近看過的 20 筆；收藏的項目可以寫註記、放進自己取名的分組（在「收藏」裡可依分組篩選）。「篩選」可以限定點數或價格範圍，藥品還能依藥商、單複方、藥品分類，特材能依藥商、廠牌。「將停止」列出有停止日期的項目，「新生效」列出尚未生效或生效未滿 90 天的項目，「異動」列出最近一次每月更新中新增或調整的項目。工具列的「匯出」會把目前清單（選的分類加上關鍵字篩出來的全部）存成 Excel。收藏、註記和最近查看都只存在這支手機。</div>
-    <div class="sec">收藏備份</div>
-    <div class="memo">收藏、註記和最近查看只存在這台裝置。換手機或想在另一台裝置用同一份收藏時，先在這裡備份，再到另一台按還原。還原是合併，不會刪掉原有的收藏。</div>
-    <div class="actions" style="padding:.7rem 0 0;border:0"><button class="btn" type="button" id="bkOut">備份收藏</button><button class="btn" type="button" id="bkIn">還原備份</button><button class="btn" type="button" id="bkShare">分享收藏</button></div>
-    <div class="actions" style="padding:.7rem 0 .5rem;border:0"><button class="btn" type="button" id="chk">檢查資料更新</button></div>
+    <details class="fold"><summary>問題排除：診斷資訊（畫面異常時，把這些提供給維護的人）</summary>
     <p class="diag">畫面資訊：版面 ${d.clientWidth}×${window.innerHeight}，螢幕 ${screen.width}×${screen.height}，外框 ${window.outerWidth}，倍率 ${window.devicePixelRatio}，字級 ${getComputedStyle(d).fontSize}，${window.matchMedia('(display-mode: standalone)').matches?'已安裝模式':'瀏覽器模式'}，安裝視窗 ${deferred?'可用':'無'}</p>
     <p class="diag">${esc(navigator.userAgent)}</p>
-    <div class="actions" style="padding:.4rem 0 .5rem;border:0"><button class="btn" type="button" id="diagCopy">複製診斷資訊</button></div>`;
+    <div class="actions" style="padding:.4rem 0 .5rem;border:0"><button class="btn" type="button" id="diagCopy">複製診斷資訊</button></div>
+    </details>`;
   openPage($('about'));
   $('chk').onclick=()=>checkUpdate(true);
   if($('instNow'))$('instNow').onclick=doInstall;
@@ -1405,13 +1481,22 @@ $('chips2').addEventListener('click',e=>{
   run();
 });
 $('sort').addEventListener('change',e=>{st.sort=e.target.value;run()});
-$('memo').addEventListener('change',e=>{st.memo=e.target.checked;run()});
+$('memo').addEventListener('change',e=>{st.memo=e.target.checked;syncMore();run()});
 document.querySelector('main').addEventListener('click',async e=>{
   const g=e.target.closest('[data-goto]');
   if(g){const c=document.querySelector('.chip[data-part="'+g.dataset.goto+'"]');if(c)c.click();return}
   const c=e.target.closest('.item [data-copy]');
   if(c){toast(await copyText(c.dataset.copy)?'已複製 '+c.dataset.copy:'無法複製，請手動選取');return}
-  if(e.target.closest('[data-ingrx]')){st.ingr='';st.sort='';$('sort').value='';run();return}
+  const sg=e.target.closest('[data-sugg]');
+  if(sg){const q=st.q;if(await setKind(sg.dataset.sugg)){st.q=q;$('q').value=q;$('searchBox').classList.toggle('has',!!q);run()}return}
+  const cb=e.target.closest('[data-combo]');if(cb){openCombo(+cb.dataset.combo);return}
+  const cd=e.target.closest('[data-cond]');if(cd){clearCond(cd.dataset.cond);return}
+  const qf=e.target.closest('[data-qfav],[data-qcmp]');
+  if(qf){const it=items[+qf.closest('.item').dataset.i];if(!it)return;
+    if(qf.hasAttribute('data-qfav'))toggleFav(it);else toggleCmp(it);
+    const cur=$('dlg').dataset.i;refreshList();if(isWide()&&cur!==''&&items[+cur]&&items[+cur].code===it.code)openItem(+cur,{keepStack:true});return}
+  if(bulk.on){const el=e.target.closest('.item');if(el&&el.dataset.i){const it=items[+el.dataset.i];if(it){bulk.sel.has(it.code)?bulk.sel.delete(it.code):bulk.sel.add(it.code);
+      document.querySelectorAll('.item[data-i="'+it.i+'"]').forEach(n=>n.classList.toggle('picked',bulk.sel.has(it.code)));syncDocks()}}return}
   if(e.target.closest('[data-guide]')){showGuide();return}
   if(e.target.closest('[data-guidex]')){store.set('nhi.guideSeen',true);run(true);return}
   const b=e.target.closest('.item');if(b&&b.dataset.i){addHist(st.q);openItem(+b.dataset.i,{user:true})}
@@ -1562,12 +1647,173 @@ async function setKind(k){
   if(k==='all'&&!SETS.all)buildAll();
   if(SETS[k]){activate();return true}
   DB=null;items=[];codeMap=new Map();result=[];shown=0;
-  $('list').innerHTML='';$('home').hidden=true;$('home').innerHTML='';$('chips').innerHTML='';$('chips2').hidden=true;$('count').textContent='';$('expBtn').hidden=true;
+  $('list').innerHTML='';$('home').hidden=true;$('home').innerHTML='';$('chipsA').innerHTML='';$('chipsB').innerHTML='';$('chips2').hidden=true;$('conds').hidden=true;$('count').textContent='';$('expBtn').hidden=true;
   $('asofText').textContent='載入中…';
   $('empty').hidden=false;$('empty').textContent=K().label+'資料載入中…';
   if(isWide())clearDetail();
   return loadKind(k);
 }
+/* ---------- 收藏、比較籃（卡片上的快捷鈕與明細共用） ---------- */
+function toggleFav(x){
+  if(favs.has(x.code)){favs.delete(x.code);if(favGroups[x.code]){delete favGroups[x.code];store.set('nhi.favGroups',favGroups)}}else favs.add(x.code);
+  store.set('nhi.favs',[...favs]);toast(favs.has(x.code)?'已加入收藏':'已取消收藏');
+}
+function toggleCmp(x){
+  const k=cmpKey(x),n=cmp.indexOf(k);
+  if(n>=0)cmp.splice(n,1);else{if(cmp.length>=12){toast('比較籃最多放 12 筆');return}cmp.push(k)}
+  store.set('nhi.cmp',cmp);toast(n>=0?'已從比較籃移除':'已加入比較籃（'+cmp.length+' 筆）');syncDocks();
+}
+/* 底部浮動列：整批管理中顯示整批列，否則比較籃有東西就顯示比較籃 */
+function syncDocks(){
+  $('bulkBar').hidden=!bulk.on;
+  if(bulk.on){$('bulkTxt').textContent='已選 '+bulk.sel.size+' 筆';$('bulkDel').textContent='取消收藏';$('bulkDel').dataset.arm=''}
+  $('cmpBar').hidden=bulk.on||!cmp.length;$('cmpTxt').textContent='比較籃 '+cmp.length+' 筆';
+  document.body.classList.toggle('has-dock',bulk.on||cmp.length>0);
+}
+$('cmpClr').addEventListener('click',()=>{cmp=[];store.set('nhi.cmp',cmp);refreshList();toast('比較籃已清空')});
+$('cmpGo').addEventListener('click',async()=>{
+  if(cmp.length<2){toast('比較籃至少要 2 筆才能比較');return}
+  const ks=[...new Set(cmp.map(c=>c.split(':')[0]))],codes=cmp.map(c=>c.slice(c.indexOf(':')+1));
+  /* 都是同一類而且就是目前這一類（或目前在綜合）就直接比；否則切到那一類，跨類就切到綜合 */
+  const want=kind==='all'?'all':ks.length===1?ks[0]:'all';
+  if(want!==kind||!SETS[want]){if(!await setKind(want))return}
+  store.set('nhi.multiView','table');$('mTitle').textContent='比較籃並排比較';$('mIn').value=codes.join(' ');renderMulti();openPage($('multi'));
+});
+/* 整批管理收藏 */
+$('bulkBtn').addEventListener('click',()=>{bulk.on=!bulk.on;bulk.sel.clear();refreshList();if(bulk.on)toast('點卡片勾選，再用下方的按鈕處理')});
+$('bulkDone').addEventListener('click',()=>{bulk.on=false;bulk.sel.clear();refreshList()});
+$('bulkAll').addEventListener('click',()=>{const all=result.every(x=>bulk.sel.has(x.code));if(all)bulk.sel.clear();else result.forEach(x=>bulk.sel.add(x.code));refreshList()});
+$('bulkDel').addEventListener('click',()=>{
+  if(!bulk.sel.size){toast('還沒有勾選');return}
+  const b=$('bulkDel');
+  if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='再按一次：取消 '+bulk.sel.size+' 筆';setTimeout(()=>{if(b.dataset.arm==='1'){b.dataset.arm='';b.textContent='取消收藏'}},3500);return}
+  const n=bulk.sel.size;bulk.sel.forEach(c=>{favs.delete(c);delete favGroups[c]});bulk.sel.clear();
+  store.set('nhi.favs',[...favs]);store.set('nhi.favGroups',favGroups);refreshList();toast('已取消 '+n+' 筆收藏');
+});
+$('bulkGrp').addEventListener('click',()=>{
+  if(!bulk.sel.size){toast('還沒有勾選');return}
+  const groups=[...new Set([...favs].map(c=>favGroups[c]).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  $('aTitle').textContent='設定分組（'+bulk.sel.size+' 筆）';
+  $('aBody').innerHTML=`<p>把勾選的 ${bulk.sel.size} 筆收藏放進同一個分組。</p>
+    <div class="chips" style="flex-wrap:wrap;overflow:visible;margin:0;padding:0 0 .4rem;row-gap:.45rem">${groups.map(g=>`<button class="chip sm" type="button" data-bgrp="${esc(g)}">${esc(g)}</button>`).join('')}<button class="chip sm" type="button" data-bgrp="">移出分組</button></div>
+    <div class="grpnew"><input id="bGrpIn" maxlength="12" placeholder="或輸入新的分組名稱"><button class="tbtn" type="button" id="bGrpOk">套用</button></div>`;
+  const apply=g=>{g=String(g||'').trim().slice(0,12);bulk.sel.forEach(c=>{if(g)favGroups[c]=g;else delete favGroups[c]});store.set('nhi.favGroups',favGroups);
+    const n=bulk.sel.size;$('about').close();refreshList();toast(g?'已把 '+n+' 筆放進「'+g+'」':'已把 '+n+' 筆移出分組')};
+  $('aBody').querySelectorAll('[data-bgrp]').forEach(b=>b.onclick=()=>apply(b.dataset.bgrp));
+  $('bGrpOk').onclick=()=>{const v=$('bGrpIn').value.trim();if(!v){toast('請先輸入分組名稱');return}apply(v)};
+  openPage($('about'));
+});
+
+/* ---------- 目前套用的條件：清單上方列出來，每一個都可以單獨取消 ---------- */
+function condList(){
+  const L=[],f=st.f;
+  if(st.part)L.push(['part',(SPECIAL.includes(st.part)&&st.part!=='-'?'':'分類：')+(chipName[st.part]||st.part)]);
+  if(st.chap)L.push(['chap',st.part==='★'?'分組：'+(st.chap==='∅'?'未分組':st.chap):'細類：'+st.chap]);
+  if(st.q.trim())L.push(['q','關鍵字：'+st.q.trim()]);
+  if(st.ingr)L.push(['ingr','同成分：'+st.ingr]);
+  if(f.min!==''||f.max!=='')L.push(['range',K().sortLbl+' '+(f.min===''?'':f.min)+'～'+(f.max===''?'':f.max)]);
+  if(f.firm)L.push(['firm','藥商：'+f.firm]);
+  if(f.fac)L.push(['fac','廠牌：'+f.fac]);
+  if(f.mix)L.push(['mix',f.mix]);
+  if(f.cls)L.push(['cls',f.cls]);
+  return L;
+}
+function renderConds(){
+  const L=condList(),box=$('conds');
+  /* 只有一個單純的條件（例如只選了分類，或只打了關鍵字）時不用多顯示一列 */
+  if(L.length<2&&!st.ingr&&!filtCount()){box.hidden=true;box.innerHTML='';return}
+  box.innerHTML=L.map(([k,t])=>`<button class="chip sm" type="button" data-cond="${k}" aria-label="取消條件：${esc(t)}">${esc(t)}<span aria-hidden="true">✕</span></button>`).join('')+'<button class="chip sm" type="button" data-cond="all">全部清除</button>';
+  box.hidden=false;
+}
+function clearCond(k){
+  const all=k==='all',f=st.f;
+  if(all||k==='part'){st.part='';st.chap=''}
+  if(k==='chap')st.chap='';
+  if(all||k==='q'){st.q='';$('q').value='';$('searchBox').classList.remove('has')}
+  if(all||k==='ingr'){if(st.ingr&&st.sort==='asc'){st.sort='';$('sort').value=''}st.ingr=''}
+  if(all||k==='range'){f.min='';f.max=''}
+  if(all||k==='firm')f.firm='';
+  if(all||k==='fac')f.fac='';
+  if(all||k==='mix')f.mix='';
+  if(all||k==='cls')f.cls='';
+  activate();
+}
+
+/* ---------- 查不到時，看另外兩類有沒有符合的 ---------- */
+async function suggestOther(seq,toks){
+  const others=DATA_KINDS.filter(k=>k!==kind);
+  await Promise.all(others.map(loadKind));
+  if(seq!==runSeq||result.length)return;
+  const hits=others.map(k=>[k,SETS[k]?SETS[k].items.filter(x=>toks.every(t=>x.hay.includes(t))).length:0]).filter(h=>h[1]);
+  if(!hits.length)return;
+  $('empty').insertAdjacentHTML('beforeend','<div class="sugg"><span>其他類別有符合的：</span>'+hits.map(h=>`<button class="tbtn" type="button" data-sugg="${h[0]}">${KINDS[h[0]].label} ${h[1].toLocaleString()} 筆</button>`).join('')+'</div>');
+}
+
+/* ---------- 資料太久沒更新的提醒（每月自動更新可能失敗時，使用者才會知道） ---------- */
+function staleCheck(){
+  const ks=(kind==='all'?DATA_KINDS:[kind]).filter(k=>SETS[k]);
+  const old=ks.map(k=>[k,Math.floor((Date.now()-new Date(SETS[k].db.meta.fetchedAt))/864e5)]).filter(h=>h[1]>40);
+  $('asof').classList.toggle('warn',old.length>0);
+  if(!old.length){$('staleBar').hidden=true;return}
+  $('staleTxt').textContent=old.map(h=>KINDS[h[0]].label+'資料已經 '+h[1]+' 天沒有更新').join('；')+'。每月的自動更新可能沒有成功，點數或價格可能不是最新的，申報前請以健保署網站為準。';
+  $('staleBar').hidden=false;
+}
+$('staleChk').addEventListener('click',()=>checkUpdate(true));
+
+/* ---------- 「更多」選單 ---------- */
+$('moreBtn').addEventListener('click',e=>{e.stopPropagation();const m=$('moreMenu');m.hidden=!m.hidden;$('moreBtn').setAttribute('aria-expanded',String(!m.hidden))});
+$('moreMenu').addEventListener('click',e=>{if(e.target.closest('button')){$('moreMenu').hidden=true;$('moreBtn').setAttribute('aria-expanded','false')}});
+document.addEventListener('click',e=>{
+  if(!$('moreMenu').hidden&&!e.target.closest('#moreBox')){$('moreMenu').hidden=true;$('moreBtn').setAttribute('aria-expanded','false')}
+  const dm=$('dMenu');if(dm&&!dm.hidden&&!e.target.closest('#dActions .mwrap'))dm.hidden=true;
+});
+const syncMore=()=>{$('moreBtn').textContent='更多'+(st.memo?'・備註':'');$('moreBtn').setAttribute('aria-pressed',String(st.memo))};
+
+/* ---------- 常用組合：把一組常一起查的代碼存起來 ---------- */
+function renderCombos(){
+  const box=$('mCombos'),txt=$('mIn').value.trim();
+  const list=combos.map((c,n)=>[c,n]).filter(([c])=>kind==='all'||c.k===kind);
+  const cur=combos.findIndex(c=>c.c.trim()===txt&&txt);
+  box.innerHTML=list.map(([c,n])=>`<button class="chip sm" type="button" data-mcombo="${n}" aria-pressed="${n===cur}">${esc(c.n)}</button>`).join('')
+    +(multi.some(e=>e.item)&&cur<0?'<button class="chip sm" type="button" data-mcombonew>＋ 存成常用組合</button>':'')
+    +(cur>=0?'<button class="chip sm" type="button" data-mcombodel="'+cur+'" style="background:none;color:var(--sub);text-decoration:underline">刪除這個組合</button>':'');
+  box.hidden=!box.innerHTML;
+}
+$('mCombos').addEventListener('click',e=>{
+  const a=e.target.closest('[data-mcombo]');if(a){$('mIn').value=combos[+a.dataset.mcombo].c;renderMulti();return}
+  if(e.target.closest('[data-mcombonew]')){$('mComboNew').hidden=false;$('mComboIn').focus();return}
+  const d=e.target.closest('[data-mcombodel]');if(d){const c=combos.splice(+d.dataset.mcombodel,1)[0];store.set('nhi.combos',combos);renderMulti();toast('已刪除組合「'+c.n+'」');}
+});
+$('mComboOk').addEventListener('click',()=>{
+  const n=$('mComboIn').value.trim().slice(0,16),c=$('mIn').value.trim();
+  if(!n){toast('請先輸入組合名稱');return}if(!c){toast('還沒有代碼');return}
+  if(combos.length>=30){toast('最多存 30 個組合');return}
+  combos=combos.filter(x=>!(x.n===n&&x.k===kind));combos.push({n,k:kind,c});store.set('nhi.combos',combos);
+  $('mComboIn').value='';$('mComboNew').hidden=true;renderMulti();toast('已存成組合「'+n+'」');
+});
+function openCombo(n){
+  const c=combos[n];if(!c)return;
+  $('mTitle').textContent='常用組合：'+c.n;$('mIn').value=c.c;renderMulti();openPage($('multi'));
+}
+
+/* ---------- 手機明細頁左右滑：上一筆、下一筆（依目前清單的順序） ---------- */
+function stepItem(d){
+  const cur=$('dlg').dataset.i,n=result.findIndex(x=>String(x.i)===cur);if(n<0)return false;
+  const m=n+d;if(m<0||m>=result.length){toast(d>0?'已經是最後一筆':'已經是第一筆');return false}
+  while(shown<=m&&shown<result.length)more();
+  openItem(result[m].i,{user:true});return true;
+}
+(()=>{let sx=0,sy=0,st0=0,el=null;const b=$('dBody');
+  b.addEventListener('touchstart',e=>{if(e.touches.length!==1){st0=0;return}const t=e.touches[0];sx=t.clientX;sy=t.clientY;st0=Date.now();el=e.target},{passive:true});
+  b.addEventListener('touchend',e=>{
+    if(!st0||isWide())return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy,quick=Date.now()-st0<700;st0=0;
+    if(!quick||Math.abs(dx)<80||Math.abs(dy)>50)return;
+    if(sx<24||sx>window.innerWidth-24)return;                 /* 螢幕邊緣留給系統的返回手勢 */
+    if(el&&el.closest&&el.closest('.chips,.cmp,textarea,input,.row.long dd'))return;
+    stepItem(dx<0?1:-1);
+  },{passive:true});
+})();
+
 /* ---------- 搜尋紀錄：搜尋框是空的又點進去時，列出最近搜過的關鍵字 ---------- */
 let qhist=store.get('nhi.qhist',[]);if(!Array.isArray(qhist))qhist=[];
 function addHist(q){q=String(q||'').trim();if(q.length<2)return;qhist=[q,...qhist.filter(x=>x!==q)].slice(0,8);store.set('nhi.qhist',qhist)}
@@ -1597,11 +1843,11 @@ function printNode(title,html){
   window.addEventListener('afterprint',done);
   setTimeout(()=>{try{window.print()}catch(e){done();toast('這個瀏覽器不能列印')}},60);
 }
-$('dPrint').addEventListener('click',()=>{
+function printDetail(){
   const x=items[+$('dlg').dataset.i];if(!x){toast('請先點開一筆項目');return}
   const note=favs.has(x.code)&&notes[x.code]?`<div class="sec">我的註記</div><div class="memo">${esc(notes[x.code])}</div>`:'';
   printNode(KO(x).label+' '+x.code,`<div class="pcode">${esc(x.code)}</div>`+$('dBody').innerHTML+note);
-});
+}
 $('mPrint').addEventListener('click',()=>{
   if(!multi.some(e=>e.item)){toast('還沒有可以列印的內容');return}
   printNode($('mTitle').textContent,$('mOut').innerHTML);
@@ -1667,29 +1913,37 @@ function showGuide(){
     <div class="memo">可以打代碼、中文名、英文名；藥品還能打成分、ATC 代碼、藥商；特材還能打型號、許可證字號、廠牌。
 多個關鍵字用空白隔開，要全部符合才會列出。代碼不用打完整。
 勾「也搜尋備註」會連備註（特材是給付規定）一起找。
-搜尋框是空的時候點進去，會列出最近搜過的關鍵字。</div>
+搜尋框是空的時候點進去，會列出最近搜過的關鍵字。
+想用點數或價格找：打「=1575」「>10000」「<=500」，可以和文字一起用。
+查不到時，如果另外兩類有符合的，會直接告訴你有幾筆，點一下就切過去。</div>
     <h3>3. 縮小範圍</h3>
-    <div class="memo">搜尋框下面的按鈕是分類，可以和關鍵字一起用。
+    <div class="memo">搜尋框下面有兩列按鈕，可以和關鍵字一起用：上面一列是狀態，下面一列是分類。
 <b>收藏</b>、<b>最近</b>：你收藏的、最近看過的。
 <b>新生效</b>：尚未生效或生效未滿 90 天。<b>將停止</b>：有停止日期。<b>異動</b>：每月更新後新增或調整的（有異動時才出現）。
 藥品可以按「改依 ATC 分類」切換分類方式。
-「篩選」可以限定點數或價格範圍；藥品可再選藥商、單複方、藥品分類；特材可再選藥商、廠牌。</div>
+「篩選」可以限定點數或價格範圍；藥品可再選藥商、單複方、藥品分類；特材可再選藥商、廠牌。
+同時用了好幾個條件時，清單上方會列出目前的條件，每一個都可以按 ✕ 單獨取消，或「全部清除」。
+「更多」裡有：也搜尋備註、多筆查詢、匯出 Excel、藥品改依 ATC 分類。</div>
     <h3>4. 看明細</h3>
     <div class="memo">點任何一筆看完整內容：點數或價格、生效起迄、備註或給付規定。
 藥品：給付規定章節可以點，會開健保署的 PDF；下面有「同分組的其他品項」由低到高比價，以及「同成分」列出不分劑型規格的所有品項。
 特材：給付規定代碼可以點，會開健保署的頁面；內文也直接列在下面。
 備註裡出現的其他代碼可以直接點過去。
-右上角「列印」可以印出來或存成 PDF。</div>
+下方「更多」可以列印／存成 PDF、加入比較籃。
+手機上在明細頁左右滑，可以直接看清單裡的上一筆、下一筆。</div>
     <h3>5. 收藏、分組、註記</h3>
-    <div class="memo">明細下方按「收藏」。收藏後可以寫「我的註記」，也可以放進自己取名的分組（例如：骨科常用）。
+    <div class="memo">清單每張卡片右上角的星號點一下就收藏，明細下方也有「收藏」。收藏後可以寫「我的註記」，也可以放進自己取名的分組（例如：骨科常用）。
 在「收藏」裡，第二列可以依分組篩選。
 「關於」裡可以備份、還原，也可以「分享收藏」：產生連結或 QR Code 傳給同事（不含註記）。
+在「收藏」裡按「更多」→「整批管理收藏」，可以勾選多筆一次改分組或取消收藏。
 收藏的項目在每月更新被調整或刪除時，清單上方會提醒。</div>
     <h3>6. 一次查很多筆</h3>
     <div class="memo">按「多筆」，把代碼貼進去（空白、逗號、換行分隔都可以）。
 「清單」會列出每一筆和合計；「並排比較」把每一筆排成一欄對照。
 在「綜合」裡可以把三類的代碼混著貼，合計會把點和元分開。
-可以複製結果貼到 Excel、匯出 Excel 或列印。</div>
+可以複製結果貼到 Excel、匯出 Excel 或列印。
+<b>比較籃</b>：卡片右上角的雙欄圖示點一下就放進比較籃，逛完後按畫面下方的「並排比較」一次比。
+<b>常用組合</b>：常一起查的代碼，貼好後按「＋存成常用組合」取個名字，之後在首頁或多筆查詢裡點一下就帶出來。</div>
     <h3>7. 匯出</h3>
     <div class="memo">工具列的「匯出」會把目前清單（你選的分類、篩選和關鍵字篩出來的全部）存成 Excel。</div>
     <h3>8. 電腦鍵盤</h3>
@@ -1697,6 +1951,7 @@ function showGuide(){
     <h3>9. 資料與更新</h3>
     <div class="memo">資料是健保署網站的副本，只收目前給付中的項目，每月自動更新一次。申報請以健保署公告為準。
 第一次切到藥品或特材需要網路，之後沒有網路也能查。
+資料超過 40 天沒更新時，畫面上方會出現提醒（代表每月的自動更新可能沒成功）。
 右上角 ⓘ 是「關於」：看資料日期、檢查更新、備份與分享收藏。調色盤圖示是外觀設定：亮暗、色系、版面風格、字體大小。</div>
   </div>`;
   openPage($('about'));
