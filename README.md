@@ -18,6 +18,7 @@
 - `.github/workflows/update-data.yml`：每月 2 日 05:23（台灣時間）自動執行，也可在 GitHub 的 Actions 頁手動按「Run workflow」。
 - `tools/update_data.py`：向健保署分頁重抓全部支付標準項目，通過檢查後覆寫 `data.json` 與 `version.json`。檢查沒過就不更新，舊資料維持原狀。
 - `tools/update_extra.py`：同樣方式重抓藥品（`drug.json`）與特材（`mat.json`），兩種各自檢查、互不影響。
+- `tools/make_changes.py`：把這次抓到的資料和上一版比對，新增、調整、刪除的代碼寫進 `changes.json`，APP 的「異動」清單與收藏異動提醒用它。
 - 手機端開啟時比對 `version.json`，資料較新就自動下載並顯示「資料已更新」。
 
 ## 改版時要一起改的三個版本號
