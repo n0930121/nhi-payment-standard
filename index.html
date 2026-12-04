@@ -525,6 +525,9 @@ html.desk #dlg{background:var(--bg)}
 /* 摺疊機展開、平板直放：側欄窄，分類按鈕維持一列左右滑，不換行 */
 html.fold .chips{flex-wrap:nowrap;overflow-x:auto;row-gap:0}
 html.fold header .wrap,html.fold main.wrap{padding-left:.9rem;padding-right:.7rem}
+/* 分類那幾列用負邊距貼齊欄邊；邊距要和這一欄的內距一致，否則會超出側欄、疊到中線上 */
+html.desk .chips{margin-right:-.9rem;padding-right:.9rem}
+html.fold .chips{margin-left:-.9rem;padding-left:.9rem;margin-right:-.7rem;padding-right:.7rem}
 html.fold #dlg .sheet-head,html.fold #dlg .sheet-body,html.fold #dlg .actions{padding-left:1rem;padding-right:1rem}
 /* 寬螢幕右邊的明細面板：下方按鈕列不要另外的底色，和面板同色 */
 html.wide #dlg .actions{background:var(--bg);border-top:0}
@@ -724,7 +727,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='53';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
+const APP_VER='54';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
 const APP_SHOW=String(+APP_VER-49);     /* 給使用者看的版本：內部 50 = v1、51 = v2、52 = v3…（使用者 2026-12-04 指定），畫面只顯示這個 */
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
