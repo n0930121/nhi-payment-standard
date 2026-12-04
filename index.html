@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="健保項目查詢">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" id="tc" content="#123650">
+<meta name="theme-color" id="tc" content="#8e9bae">
 <script>
 /* 手機若用「電腦版網站」的寬版面顯示（版面寬度遠大於螢幕寬度），把基準字級等比放大，
    讓畫面維持手機該有的大小。正常情況不會動到任何東西。 */
@@ -50,7 +50,7 @@
   }
   window.__fitlog=function(){var p='';try{p=localStorage.getItem('nhi.fitlog.prev')||''}catch(e){}return{cur:LOG.join(' | '),prev:p}};
   /* 外觀：亮暗與種類（標題區顏色），畫面出現前就套用，避免閃一下 */
-  var HD={light:{pay:'#123650',drug:'#544b6e',mat:'#1c483e',all:'#d8c992'},dark:{pay:'#0d1b27',drug:'#1f1b2b',mat:'#0f2520',all:'#3d3622'}};
+  var HD={light:{pay:'#8e9bae',drug:'#a392a2',mat:'#a9b7aa',all:'#e2c6c4'},dark:{pay:'#262e3a',drug:'#332c33',mat:'#2c362e',all:'#40302f'}};
   function get(k,d){try{var v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}}
   var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
   function look(){
@@ -77,7 +77,7 @@
 /* 配色：亮色／暗色兩套。標題區與重點色跟著種類變（見下方「三種資料各有代表色」）。html 上的 data-mode 由最上方的程式設定 */
 :root{--bg:#e3e9ee;--surface:#f7f9fb;--surface2:#ebf0f4;--ink:#102a3f;--sub:#5e7182;--line:#d3dce4;--pts:#102a3f;
   --rose:#94665d;--rose-soft:#efe0da;--blue-soft:#e9e3d6;--blue:#6f6550;--mark:#f4e3a8;--mark-ink:#102a3f;
-  --warn:#7a5c12;--warn-soft:#f3e6c0;--hd-ink:#fff;--hd-mut:rgba(255,255,255,.68);--hd-btn:rgba(255,255,255,.13);
+  --warn:#7a5c12;--warn-soft:#f3e6c0;
   --shadow:0 .0625rem .15rem rgba(16,42,63,.08);color-scheme:light}
 html[data-mode=dark]{--bg:#131b23;--surface:#1d2731;--surface2:#26323d;--ink:#e6ecf1;--sub:#9aabba;--line:#2d3945;--pts:#e6ecf1;
   --warn:#ecd391;--warn-soft:#4a3f22;--rose:#e0b9af;--rose-soft:#4a3d39;--blue-soft:#454035;--blue:#d8cba9;--mark:#6a5e42;--mark-ink:#f5ecd8;--shadow:none;color-scheme:dark}
@@ -351,14 +351,14 @@ html.wide .item.sel{box-shadow:inset 0 0 0 .14rem var(--pri-mid)}
 .toast.on{opacity:.95}
 @media (prefers-reduced-motion: reduce){.toast{transition:none}}
 /* ---------- 三種資料各有代表色：支付標準＝藍、藥品＝莫蘭迪紫、特材＝灰綠（不跟著色系變，方便一眼認出在哪一類） ---------- */
-html{--kc:#16557a;--kc-ink:#fff;--kc-soft:#dce8f0;--hd:#123650;--ul:#7fc4ec;--pri:#16557a;--pri-ink:#fff;--pri-soft:#dce8f0;--pri-mid:#7fa3bc}
-html[data-k=drug]{--kc:#6d5f8f;--kc-ink:#fff;--kc-soft:#e6e1ee;--hd:#544b6e;--ul:#c9bde6;--pri:#6d5f8f;--pri-ink:#fff;--pri-soft:#e6e1ee;--pri-mid:#a69cbf}
-html[data-k=mat]{--kc:#2f7364;--kc-ink:#fff;--kc-soft:#dcebe6;--hd:#1c483e;--ul:#8ed6c2;--pri:#2f7364;--pri-ink:#fff;--pri-soft:#dcebe6;--pri-mid:#86b3a8}
-html[data-k=all]{--kc:#8a7636;--kc-ink:#fff;--kc-soft:#efe8cf;--hd:#d8c992;--ul:#6b5e2e;--pri:#8a7636;--pri-ink:#fff;--pri-soft:#efe8cf;--pri-mid:#b7a970;--hd-ink:#3a3423;--hd-mut:rgba(58,52,35,.64);--hd-btn:rgba(58,52,35,.11)}
-html[data-mode=dark]{--kc:#7fc4ec;--kc-ink:#0d1b27;--kc-soft:#1e3546;--hd:#0d1b27;--ul:#7fc4ec;--pri:#7fc4ec;--pri-ink:#0d1b27;--pri-soft:#1e3546;--pri-mid:#4e86a8}
-html[data-mode=dark][data-k=drug]{--kc:#c3b6e6;--kc-ink:#0d1b27;--kc-soft:#2e2940;--hd:#1f1b2b;--ul:#c3b6e6;--pri:#c3b6e6;--pri-ink:#0d1b27;--pri-soft:#2e2940;--pri-mid:#8478a6}
-html[data-mode=dark][data-k=mat]{--kc:#8ed6c2;--kc-ink:#0d1b27;--kc-soft:#1b3530;--hd:#0f2520;--ul:#8ed6c2;--pri:#8ed6c2;--pri-ink:#0d1b27;--pri-soft:#1b3530;--pri-mid:#5a9486}
-html[data-mode=dark][data-k=all]{--kc:#e0cf95;--kc-ink:#2a2412;--kc-soft:#38321f;--hd:#3d3622;--ul:#e0cf95;--pri:#e0cf95;--pri-ink:#2a2412;--pri-soft:#38321f;--pri-mid:#968a5c;--hd-ink:#fff;--hd-mut:rgba(255,255,255,.68);--hd-btn:rgba(255,255,255,.13)}
+html{--kc:#50627a;--kc-ink:#fff;--kc-soft:#e2e7ee;--hd:#8e9bae;--ul:#33445a;--pri:#50627a;--pri-ink:#fff;--pri-soft:#e2e7ee;--pri-mid:#8e9bae;--hd-ink:#1c2634;--hd-mut:rgba(28,38,52,.7);--hd-btn:rgba(28,38,52,.12)}
+html[data-k=drug]{--kc:#6f5b6e;--kc-ink:#fff;--kc-soft:#ece5eb;--hd:#a392a2;--ul:#554454;--pri:#6f5b6e;--pri-ink:#fff;--pri-soft:#ece5eb;--pri-mid:#a392a2;--hd-ink:#2e262e;--hd-mut:rgba(46,38,46,.64);--hd-btn:rgba(46,38,46,.11)}
+html[data-k=mat]{--kc:#56705a;--kc-ink:#fff;--kc-soft:#e3eae3;--hd:#a9b7aa;--ul:#3f5643;--pri:#56705a;--pri-ink:#fff;--pri-soft:#e3eae3;--pri-mid:#8fa391;--hd-ink:#26302a;--hd-mut:rgba(38,48,42,.64);--hd-btn:rgba(38,48,42,.11)}
+html[data-k=all]{--kc:#9a6a66;--kc-ink:#fff;--kc-soft:#f5e9e8;--hd:#e2c6c4;--ul:#7a4c48;--pri:#9a6a66;--pri-ink:#fff;--pri-soft:#f5e9e8;--pri-mid:#cba6a3;--hd-ink:#3a2a29;--hd-mut:rgba(58,42,41,.64);--hd-btn:rgba(58,42,41,.11)}
+html[data-mode=dark]{--kc:#b4c0d2;--kc-ink:#1d1f22;--kc-soft:#252c36;--hd:#262e3a;--ul:#b4c0d2;--pri:#b4c0d2;--pri-ink:#1d1f22;--pri-soft:#252c36;--pri-mid:#6f7c90;--hd-ink:#fff;--hd-mut:rgba(255,255,255,.68);--hd-btn:rgba(255,255,255,.13)}
+html[data-mode=dark][data-k=drug]{--kc:#c4b3c3;--kc-ink:#1d1f22;--kc-soft:#2e282e;--hd:#332c33;--ul:#c4b3c3;--pri:#c4b3c3;--pri-ink:#1d1f22;--pri-soft:#2e282e;--pri-mid:#827382;--hd-ink:#fff;--hd-mut:rgba(255,255,255,.68);--hd-btn:rgba(255,255,255,.13)}
+html[data-mode=dark][data-k=mat]{--kc:#b9c9ba;--kc-ink:#1d1f22;--kc-soft:#27302a;--hd:#2c362e;--ul:#b9c9ba;--pri:#b9c9ba;--pri-ink:#1d1f22;--pri-soft:#27302a;--pri-mid:#7d8d7f;--hd-ink:#fff;--hd-mut:rgba(255,255,255,.68);--hd-btn:rgba(255,255,255,.13)}
+html[data-mode=dark][data-k=all]{--kc:#e2c6c4;--kc-ink:#1d1f22;--kc-soft:#382b2a;--hd:#40302f;--ul:#e2c6c4;--pri:#e2c6c4;--pri-ink:#1d1f22;--pri-soft:#382b2a;--pri-mid:#9c8280;--hd-ink:#fff;--hd-mut:rgba(255,255,255,.68);--hd-btn:rgba(255,255,255,.13)}
 .kinds button{padding:0 .3rem;white-space:nowrap;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:.35rem}
 .kinds svg{width:1.15rem;height:1.15rem;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .kinds.noico svg{display:none}
@@ -367,12 +367,12 @@ html[data-mode=dark][data-k=all]{--kc:#e0cf95;--kc-ink:#2a2412;--kc-soft:#38321f
 #searchBox input{border-bottom:.16rem solid var(--kc)}
 #list .item .code,#home .item .code,#dCode{background:var(--kc-soft)}
 /* 「綜合」（三類一起找）：每張卡片依自己的種類上色 */
-.item.k-pay,.hero.k-pay,.mrow.k-pay{--kc:#16557a;--kc-soft:#dce8f0}
-.item.k-drug,.hero.k-drug,.mrow.k-drug{--kc:#6d5f8f;--kc-soft:#e6e1ee}
-.item.k-mat,.hero.k-mat,.mrow.k-mat{--kc:#2f7364;--kc-soft:#dcebe6}
-html[data-mode=dark] :is(.item,.hero,.mrow).k-pay{--kc:#7fc4ec;--kc-soft:#1e3546}
-html[data-mode=dark] :is(.item,.hero,.mrow).k-drug{--kc:#c3b6e6;--kc-soft:#2e2940}
-html[data-mode=dark] :is(.item,.hero,.mrow).k-mat{--kc:#8ed6c2;--kc-soft:#1b3530}
+.item.k-pay,.hero.k-pay,.mrow.k-pay{--kc:#50627a;--kc-soft:#e2e7ee}
+.item.k-drug,.hero.k-drug,.mrow.k-drug{--kc:#6f5b6e;--kc-soft:#ece5eb}
+.item.k-mat,.hero.k-mat,.mrow.k-mat{--kc:#56705a;--kc-soft:#e3eae3}
+html[data-mode=dark] :is(.item,.hero,.mrow).k-pay{--kc:#b4c0d2;--kc-soft:#252c36}
+html[data-mode=dark] :is(.item,.hero,.mrow).k-drug{--kc:#c4b3c3;--kc-soft:#2e282e}
+html[data-mode=dark] :is(.item,.hero,.mrow).k-mat{--kc:#b9c9ba;--kc-soft:#27302a}
 /* 只在寬螢幕顯示的補充文字（手機放不下） */
 .wonly{display:none}
 html.wide .wonly{display:inline}
@@ -433,9 +433,10 @@ header{padding-top:0}
 .hd h1{font-size:1.15rem;display:flex;align-items:center;gap:.5rem}
 .logo{width:1.6rem;height:1.6rem;border-radius:.42rem;background:#fff;color:var(--hd);display:grid;place-items:center;flex:none;transition:color .25s}
 .logo svg{width:1rem;height:1rem;stroke-width:3}
-html[data-mode=light][data-k=all] .logo{background:#3a3423;color:#fff}
-html[data-mode=light][data-k=all] .hd .asof.inst{background:#3a3423;color:#fff}
-html[data-mode=light][data-k=all] .search input:focus{box-shadow:0 0 0 .2rem rgba(58,52,35,.22)}
+/* 亮色的標題區是淺色，上面的字、按鈕用深色（--hd-ink） */
+html[data-mode=light] .logo{background:var(--hd-ink);color:#fff}
+html[data-mode=light] .hd .asof.inst{background:var(--hd-ink);color:#fff}
+html[data-mode=light] .search input:focus{box-shadow:0 0 0 .2rem var(--hd-btn)}
 .hd .asof{background:var(--hd-btn);color:var(--hd-ink);border-radius:.5rem}
 .hd .asof.warn{background:var(--warn-soft);color:var(--warn)}
 .hd .asof.inst{background:#fff;color:var(--hd);font-weight:600}
@@ -711,7 +712,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='48';
+const APP_VER='49';
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
@@ -746,7 +747,7 @@ const KINDS={
   all:{label:'綜合',file:'',unit:'',lbl:'點數／價格',sortLbl:'點數／價格',ph:'三類一起找：輸入代碼或名稱',src:'',srcName:'',other:'其他'}
 };
 const DATA_KINDS=['pay','drug','mat'];          /* 真正有資料檔的三種 */
-const KCOL={pay:'#3f7ea6',drug:'#8a7bb0',mat:'#4f9482'};
+const KCOL={pay:'#8e9bae',drug:'#a392a2',mat:'#a9b7aa'};
 const SPECIAL='★◷⌛✧△-';                        /* 不是「分類」的特殊按鈕：收藏、最近、將停止、新生效、異動、其他 */
 let kind=store.get('nhi.kind','pay');if(!KINDS[kind])kind='pay';
 const SETS={};                                 /* 已載入的資料：種類 → {db,items,codeMap} */
@@ -1946,7 +1947,7 @@ function showGuide(){
   $('aTitle').textContent='使用說明';
   $('aBody').innerHTML=`<div class="guide">
     <h3>1. 先選要查哪一類</h3>
-    <div class="memo">最上面四顆按鈕：<b>支付標準</b>（藍）、<b>藥品</b>（莫蘭迪紫）、<b>特材</b>（灰綠），各有自己的顏色；<b>綜合</b>是三類一起找。</div>
+    <div class="memo">最上面四顆按鈕：<b>支付標準</b>、<b>藥品</b>、<b>特材</b>，切換時上方的顏色會跟著變；<b>綜合</b>是三類一起找。</div>
     <h3>2. 輸入關鍵字</h3>
     <div class="memo">可以打代碼、中文名、英文名；藥品還能打成分、ATC 代碼、藥商；特材還能打型號、許可證字號、廠牌。
 多個關鍵字用空白隔開，要全部符合才會列出。代碼不用打完整。
