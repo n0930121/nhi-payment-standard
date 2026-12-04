@@ -684,7 +684,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='43';
+const APP_VER='44';
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
@@ -1684,7 +1684,7 @@ $('cmpGo').addEventListener('click',async()=>{
   /* 都是同一類而且就是目前這一類（或目前在綜合）就直接比；否則切到那一類，跨類就切到綜合 */
   const want=kind==='all'?'all':ks.length===1?ks[0]:'all';
   if(want!==kind||!SETS[want]){if(!await setKind(want))return}
-  store.set('nhi.multiView','table');$('mTitle').textContent='比較籃並排比較';$('mIn').value=codes.join(' ');renderMulti();openPage($('multi'));
+  store.set('nhi.multiView','table');$('mTitle').textContent='並排比較';$('mIn').value=codes.join(' ');renderMulti();openPage($('multi'));
 });
 /* 整批管理收藏 */
 $('bulkBtn').addEventListener('click',()=>{bulk.on=!bulk.on;bulk.sel.clear();refreshList();if(bulk.on)toast('點卡片勾選，再用下方的按鈕處理')});
