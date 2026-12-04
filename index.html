@@ -727,7 +727,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='55';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
+const APP_VER='56';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
 const APP_SHOW=String(+APP_VER-49);     /* 給使用者看的版本：內部 50 = v1、51 = v2、52 = v3…（使用者 2026-12-04 指定），畫面只顯示這個 */
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
@@ -1599,6 +1599,16 @@ function syncMode(){
 window.addEventListener('resize',syncMode);
 const setHH=()=>document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px');
 setHH();try{new ResizeObserver(setHH).observe(document.querySelector('header'))}catch(e){window.addEventListener('resize',setHH)}
+/* 摺疊機展開↔收合後，實機上標題區的下緣（展開時還有右緣）會多出一條細線，重新整理才消失；模擬環境重現不出來，
+   畫面上也沒有任何元素在那裡畫線，判斷是瀏覽器換螢幕後沒有把固定在上方的這一層重新畫過。
+   版面種類（手機／寬螢幕）一有切換，就讓標題區重新畫幾次。沒切換時不會有任何動作。 */
+(function(){
+  const h=document.querySelector('header');let last=document.documentElement.className;
+  const nudge=()=>{h.style.willChange='transform';h.style.transform='translateZ(0)';requestAnimationFrame(()=>requestAnimationFrame(()=>{h.style.transform='';h.style.willChange=''}))};
+  const chk=()=>{const c=document.documentElement.className;if(c===last)return;last=c;[60,350,900,1800].forEach(t=>setTimeout(nudge,t))};
+  window.addEventListener('resize',()=>setTimeout(chk,0));
+  if(window.visualViewport)try{window.visualViewport.addEventListener('resize',()=>setTimeout(chk,0))}catch(e){}
+})();
 new IntersectionObserver(es=>{if(es[0].isIntersecting)more()},{rootMargin:'600px'}).observe($('more'));
 window.addEventListener('scroll',()=>{if(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-800)more()},{passive:true});
 
