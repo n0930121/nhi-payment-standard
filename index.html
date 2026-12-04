@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="健保項目查詢">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" id="tc" content="#e7ebef">
+<meta name="theme-color" id="tc" content="#123650">
 <script>
 /* 手機若用「電腦版網站」的寬版面顯示（版面寬度遠大於螢幕寬度），把基準字級等比放大，
    讓畫面維持手機該有的大小。正常情況不會動到任何東西。 */
@@ -49,18 +49,17 @@
     }catch(e){}
   }
   window.__fitlog=function(){var p='';try{p=localStorage.getItem('nhi.fitlog.prev')||''}catch(e){}return{cur:LOG.join(' | '),prev:p}};
-  /* 外觀：色系與亮暗，畫面出現前就套用，避免閃一下 */
-  var BG={"blue":{"light":"#e7ebef","dark":"#22262b"},"green":{"light":"#e9ece6","dark":"#232623"},"rose":{"light":"#f0e8e6","dark":"#2a2425"},"tea":{"light":"#ece6dd","dark":"#282420"},"purple":{"light":"#eae8ef","dark":"#25242b"}};
+  /* 外觀：亮暗與種類（標題區顏色），畫面出現前就套用，避免閃一下 */
+  var HD={light:{pay:'#123650',drug:'#5c2e20',mat:'#1c483e',all:'#2c3542'},dark:{pay:'#0d1b27',drug:'#2a1711',mat:'#0f2520',all:'#171d25'}};
   function get(k,d){try{var v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}}
   var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
   function look(){
-    var d=document.documentElement,th=get('nhi.theme','blue'),md=get('nhi.mode','auto');
-    if(!BG[th])th='blue';
+    var d=document.documentElement,md=get('nhi.mode','auto');
     var r=md==='light'||md==='dark'?md:(mq&&mq.matches?'dark':'light');
-    var sy=get('nhi.style','card');if(sy!=='minimal'&&sy!=='paper')sy='card';
-    d.setAttribute('data-theme',th);d.setAttribute('data-mode',r);d.setAttribute('data-style',sy);
-    var m=document.getElementById('tc');if(m)m.setAttribute('content',BG[th][r]);
-    return {theme:th,mode:md,style:sy};
+    var k=d.getAttribute('data-k')||get('nhi.kind','pay');if(!HD.light[k])k='pay';
+    d.setAttribute('data-mode',r);d.setAttribute('data-k',k);
+    var m=document.getElementById('tc');if(m)m.setAttribute('content',HD[r][k]);
+    return {mode:md};
   }
   look();if(mq){if(mq.addEventListener)mq.addEventListener('change',look);else if(mq.addListener)mq.addListener(look)}
   window.__look={get:look,set:function(k,v){try{localStorage.setItem('nhi.'+k,v)}catch(e){}return look()}};
@@ -75,22 +74,13 @@
 })();
 </script>
 <style>
-/* 莫蘭迪五色系 × 亮色／暗色。html 上的 data-theme、data-mode 由最上方的程式設定 */
-:root{--bg:#e7ebef;--surface:#f6f8f9;--surface2:#edf0f3;--ink:#3d444e;--sub:#626b77;--line:#d3d9e0;--pri:#587087;--pri-ink:#f6f8f9;--pri-soft:#d5dee7;--pri-mid:#8a9db0;--pts:#94665d;
-  --rose:#94665d;--rose-soft:#efe0da;--blue-soft:#e9e3d6;--blue:#6f6550;--mark:#ead9b0;--mark-ink:#3d444e;
-  --warn:#7a5c12;--warn-soft:#f3e6c0;
-  --shadow:0 .0625rem .125rem rgba(60,60,60,.06),0 .375rem 1rem rgba(60,60,60,.05);color-scheme:light}
-html[data-mode=dark]{--warn:#ecd391;--warn-soft:#4a3f22;--rose:#e0b9af;--rose-soft:#4a3d39;--blue-soft:#454035;--blue:#d8cba9;--mark:#6a5e42;--mark-ink:#f5ecd8;--shadow:none;color-scheme:dark}
-html[data-mode=light][data-theme=blue]{--bg:#e7ebef;--surface:#f6f8f9;--surface2:#edf0f3;--ink:#3d444e;--sub:#626b77;--line:#d3d9e0;--pri:#587087;--pri-ink:#f6f8f9;--pri-soft:#d5dee7;--pri-mid:#8a9db0;--pts:#94665d}
-html[data-mode=dark][data-theme=blue]{--bg:#22262b;--surface:#2c3138;--surface2:#363c44;--ink:#e4e8ec;--sub:#a4adb7;--line:#414850;--pri:#a9bdcf;--pri-ink:#1e2730;--pri-soft:#364350;--pri-mid:#7d91a4;--pts:#e0b9af}
-html[data-mode=light][data-theme=green]{--bg:#e9ece6;--surface:#f7f8f5;--surface2:#eef1eb;--ink:#414640;--sub:#677064;--line:#d7dcd2;--pri:#5e7262;--pri-ink:#f7f8f5;--pri-soft:#d9e2d7;--pri-mid:#8fa08f;--pts:#94665d}
-html[data-mode=dark][data-theme=green]{--bg:#232623;--surface:#2d312d;--surface2:#373c37;--ink:#e5e9e3;--sub:#a6ada3;--line:#434943;--pri:#adc0ad;--pri-ink:#1f2820;--pri-soft:#384538;--pri-mid:#819482;--pts:#e0b9af}
-html[data-mode=light][data-theme=rose]{--bg:#f0e8e6;--surface:#faf6f5;--surface2:#f4eceb;--ink:#4a4042;--sub:#7a6a6c;--line:#e2d5d3;--pri:#94626a;--pri-ink:#faf6f5;--pri-soft:#ecd9d9;--pri-mid:#b8959a;--pts:#56708a}
-html[data-mode=dark][data-theme=rose]{--bg:#2a2425;--surface:#352d2f;--surface2:#403739;--ink:#ede4e4;--sub:#b5a6a8;--line:#4d4144;--pri:#dcb3b8;--pri-ink:#2e1f22;--pri-soft:#4f3a3e;--pri-mid:#a17e84;--pts:#a9c0d6}
-html[data-mode=light][data-theme=tea]{--bg:#ece6dd;--surface:#f9f6f1;--surface2:#f2ece3;--ink:#4a433b;--sub:#776c60;--line:#ddd3c5;--pri:#806a54;--pri-ink:#f9f6f1;--pri-soft:#e6dac9;--pri-mid:#a8957f;--pts:#5c7468}
-html[data-mode=dark][data-theme=tea]{--bg:#282420;--surface:#332e29;--surface2:#3d3832;--ink:#ece5dc;--sub:#b3a99c;--line:#4b443c;--pri:#d3bea4;--pri-ink:#2c241b;--pri-soft:#4b4033;--pri-mid:#9a8970;--pts:#a9c4b6}
-html[data-mode=light][data-theme=purple]{--bg:#eae8ef;--surface:#f8f7fa;--surface2:#f0eef4;--ink:#44414d;--sub:#6c6878;--line:#d9d6e1;--pri:#6d6489;--pri-ink:#f8f7fa;--pri-soft:#dedaea;--pri-mid:#9c95b3;--pts:#94665d}
-html[data-mode=dark][data-theme=purple]{--bg:#25242b;--surface:#2f2e37;--surface2:#393843;--ink:#e7e5ee;--sub:#a9a6b6;--line:#45434f;--pri:#bdb5d6;--pri-ink:#24212f;--pri-soft:#403c52;--pri-mid:#8d86a6;--pts:#e0b9af}
+/* 配色：亮色／暗色兩套。標題區與重點色跟著種類變（見下方「三種資料各有代表色」）。html 上的 data-mode 由最上方的程式設定 */
+:root{--bg:#e3e9ee;--surface:#f7f9fb;--surface2:#ebf0f4;--ink:#102a3f;--sub:#5e7182;--line:#d3dce4;--pts:#102a3f;
+  --rose:#94665d;--rose-soft:#efe0da;--blue-soft:#e9e3d6;--blue:#6f6550;--mark:#f4e3a8;--mark-ink:#102a3f;
+  --warn:#7a5c12;--warn-soft:#f3e6c0;--hd-ink:#fff;--hd-mut:rgba(255,255,255,.68);
+  --shadow:0 .0625rem .15rem rgba(16,42,63,.08);color-scheme:light}
+html[data-mode=dark]{--bg:#131b23;--surface:#1d2731;--surface2:#26323d;--ink:#e6ecf1;--sub:#9aabba;--line:#2d3945;--pts:#e6ecf1;
+  --warn:#ecd391;--warn-soft:#4a3f22;--rose:#e0b9af;--rose-soft:#4a3d39;--blue-soft:#454035;--blue:#d8cba9;--mark:#6a5e42;--mark-ink:#f5ecd8;--shadow:none;color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overflow-x:clip;touch-action:pan-x pan-y}
@@ -206,47 +196,6 @@ dl{margin:0}
   display:flex;align-items:center;justify-content:center;gap:.35rem}
 .btn.primary{background:var(--pri);color:var(--pri-ink);font-weight:600}
 .btn.on svg{fill:currentColor}
-/* ---------- 版面風格：極簡 ---------- */
-html[data-style=minimal] #home .list{margin-bottom:.6rem}
-html[data-style=minimal] .list{gap:0;background:var(--surface);border-radius:1.25rem;overflow:hidden}
-html[data-style=minimal] .item{border-radius:0;box-shadow:none;background:transparent;padding:1rem 1.1rem;border-bottom:.0625rem solid var(--line)}
-html[data-style=minimal] .item:last-child{border-bottom:0}
-html[data-style=minimal] .item:active,html.wide[data-style=minimal] .item.sel{background:var(--surface2);box-shadow:none}
-html[data-style=minimal] .code{background:none;padding:0;color:var(--pri);font-weight:500;letter-spacing:.06em;font-size:.85rem}
-html[data-style=minimal] .sheet-head .code{font-size:1rem}
-html[data-style=minimal] .pts,html[data-style=minimal] .big{color:var(--ink)}
-html[data-style=minimal] .pts{font-weight:600;font-size:1.15rem}
-html[data-style=minimal] .chip,html[data-style=minimal] .asof,html[data-style=minimal] .tools select,html[data-style=minimal] .tbtn{background:none;box-shadow:inset 0 0 0 .0625rem var(--line)}
-html[data-style=minimal] .chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);box-shadow:none}
-html[data-style=minimal] .chip.sm[aria-pressed="true"]{background:var(--surface2);color:var(--ink);box-shadow:inset 0 0 0 .0625rem var(--ink)}
-html[data-style=minimal] .search input,html[data-style=minimal] .hero,html[data-style=minimal] .card,html[data-style=minimal] .memo,html[data-style=minimal] .note,html[data-style=minimal] .mrow,html[data-style=minimal] .seg button,html[data-style=minimal] .sw button,html[data-style=minimal] .btn,html[data-style=minimal] .icon-btn{box-shadow:none}
-html[data-style=minimal] .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
-html[data-style=minimal] .btn.primary{background:var(--ink);color:var(--bg)}
-html[data-style=minimal] mark{background:none;color:var(--pri);font-weight:700;padding:0}
-html[data-style=minimal] h1{font-weight:600;letter-spacing:.12em;font-size:1.15rem}
-html[data-style=minimal] .clink{background:none;padding:0;text-decoration:underline;text-underline-offset:.2em}
-html[data-style=minimal] .total{background:var(--surface);color:var(--ink)}
-/* ---------- 版面風格：紙感 ---------- */
-html[data-style=paper] .item,html[data-style=paper] .hero,html[data-style=paper] .card,html[data-style=paper] .memo,html[data-style=paper] .note,html[data-style=paper] .mrow{box-shadow:none;border:.0625rem solid var(--line);border-radius:.9rem}
-html[data-style=paper] .item{padding:1rem 1.1rem}
-html.wide[data-style=paper] .item.sel{box-shadow:none;border-color:var(--pri-mid);background:var(--surface2)}
-html[data-style=paper] .code{background:none;padding:0;color:var(--sub);font-weight:500;letter-spacing:.08em;font-size:.82rem}
-html[data-style=paper] .sheet-head .code{font-size:1rem;color:var(--ink)}
-html[data-style=paper] .pts,html[data-style=paper] .big,html[data-style=paper] h1,html[data-style=paper] .hero h2,html[data-style=paper] .total b{font-family:"Noto Serif CJK TC","Noto Serif TC","Source Han Serif TC","Songti TC","PMingLiU",Georgia,serif}
-html[data-style=paper] .pts{font-weight:600;font-size:1.3rem}
-html[data-style=paper] h1{font-weight:600;letter-spacing:.1em}
-html[data-style=paper] .name{line-height:1.6}
-html[data-style=paper] .chip,html[data-style=paper] .asof,html[data-style=paper] .tools select,html[data-style=paper] .tbtn{background:none;border-radius:.6rem;box-shadow:inset 0 0 0 .0625rem var(--line)}
-html[data-style=paper] .chip[aria-pressed="true"]{background:var(--pri-soft);color:var(--pri);box-shadow:inset 0 0 0 .0625rem var(--pri-mid);font-weight:600}
-html[data-style=paper] .search input{box-shadow:none;border-radius:.9rem;border:.0625rem solid var(--line)}
-html[data-style=paper] .search input:focus{border-color:var(--pri-mid)}
-html[data-style=paper] .seg button,html[data-style=paper] .sw button,html[data-style=paper] .btn,html[data-style=paper] .icon-btn{box-shadow:inset 0 0 0 .0625rem var(--line);border-radius:.9rem}
-html[data-style=paper] .seg button[aria-pressed="true"],html[data-style=paper] .btn.primary{box-shadow:none}
-html[data-style=paper] .sw button[aria-pressed="true"]{box-shadow:inset 0 0 0 .14rem var(--pri-mid)}
-html[data-style=paper] mark{background:none;box-shadow:inset 0 -.45em 0 var(--mark);color:inherit;padding:0}
-/* 暗色時原本的螢光筆色太暗，改用較亮的金色細底線 */
-html[data-mode=dark][data-style=paper] mark{box-shadow:inset 0 -.16em 0 #e2bd62;color:#f3dfa6}
-html[data-style=paper] .total{border-radius:.9rem}
 /* ---------- 外觀設定 ---------- */
 .seg{display:flex;gap:.5rem;flex-wrap:wrap}
 .kinds{margin:.6rem 0 .65rem;flex-wrap:nowrap;gap:.4rem}
@@ -266,13 +215,8 @@ h1{letter-spacing:.06em}
 .cat{display:inline-flex;align-items:center;gap:.32rem;font-size:.74rem;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .dot{width:.5rem;height:.5rem;border-radius:50%;flex:none;display:inline-block}
 .chip .dot{margin-right:.4rem;vertical-align:.05em}
-/* 暗色沒有陰影，卡片邊緣補一圈很淡的線，才分得出層次 */
-html[data-mode=dark][data-style=card] :is(.item,.hero,.card,.memo,.mrow,.note,.cmp,.search input,.chip,.asof,.btn:not(.primary),.icon-btn,.seg button:not([aria-pressed="true"]),.sw button){box-shadow:inset 0 0 0 .0625rem rgba(255,255,255,.06)}
-html.wide[data-mode=dark][data-style=card] .item.sel{box-shadow:inset 0 0 0 .14rem var(--pri-mid)}
-html[data-mode=dark][data-style=card] .sw button[aria-pressed="true"]{box-shadow:inset 0 0 0 .14rem var(--pri-mid)}
 /* 搜尋框取得焦點時的外圈 */
 .search input:focus{box-shadow:0 0 0 .22rem var(--pri-soft)}
-html[data-style=paper] .search input:focus,html[data-style=minimal] .search input:focus{box-shadow:0 0 0 .22rem var(--pri-soft)}
 /* 鍵盤操作時的焦點框 */
 :is(button,select,input,textarea,a):focus-visible{outline:.14rem solid var(--pri-mid);outline-offset:.12rem}
 .search input:focus-visible,.note:focus-visible{outline:none}
@@ -287,9 +231,6 @@ input[type=checkbox]:checked::after{content:"";position:absolute;left:.3rem;top:
   border:solid var(--pri-ink);border-width:0 .14rem .14rem 0;transform:rotate(45deg)}
 .tools label{padding:0 .75rem 0 .6rem;border-radius:.65rem;background:var(--surface2);gap:.45rem;cursor:pointer}
 .tools label:has(input:checked){background:var(--pri-soft);color:var(--pri)}
-html[data-style=minimal] .tools label,html[data-style=paper] .tools label{background:none;box-shadow:inset 0 0 0 .0625rem var(--line)}
-html[data-style=paper] .tools label{border-radius:.6rem}
-html[data-style=minimal] .tools label:has(input:checked),html[data-style=paper] .tools label:has(input:checked){background:var(--pri-soft);box-shadow:inset 0 0 0 .0625rem var(--pri-mid)}
 /* 明細頁最上面的提醒 */
 .callout{display:flex;gap:.6rem;align-items:flex-start;background:var(--warn-soft);color:var(--warn);border-radius:1.1rem;
   padding:.8rem 1rem;margin-bottom:.7rem;font-size:.92rem;line-height:1.55}
@@ -348,8 +289,6 @@ html.wide .cmp{--cw:13rem}
 .cmp .pts{font-size:1.15rem}
 .cmp .en{font-size:.8rem;color:var(--sub)}
 .cmp .cmemo{white-space:pre-wrap;font-size:.86rem}
-html[data-style=paper] .cmp,html[data-style=minimal] .cmp{box-shadow:none}
-html[data-style=paper] .cmp{border:.0625rem solid var(--line);border-radius:.9rem}
 .mrow.miss{background:var(--rose-soft)}
 .mrow.miss .code{background:none;color:var(--rose);padding-left:0}
 .mrow.miss .name{color:var(--rose)}
@@ -412,33 +351,28 @@ html.wide .item.sel{box-shadow:inset 0 0 0 .14rem var(--pri-mid)}
 .toast.on{opacity:.95}
 @media (prefers-reduced-motion: reduce){.toast{transition:none}}
 /* ---------- 三種資料各有代表色：支付標準＝藍、藥品＝赤陶、特材＝灰綠（不跟著色系變，方便一眼認出在哪一類） ---------- */
-html{--kc:#587087;--kc-ink:#fff;--kc-soft:rgba(88,112,135,.14)}
-html[data-k=drug]{--kc:#9a6652;--kc-soft:rgba(154,102,82,.14)}
-html[data-k=mat]{--kc:#4f7f73;--kc-soft:rgba(79,127,115,.14)}
-html[data-mode=dark]{--kc:#a9bdcf;--kc-ink:#1e2730;--kc-soft:rgba(169,189,207,.16)}
-html[data-mode=dark][data-k=drug]{--kc:#dcae98;--kc-soft:rgba(220,174,152,.16)}
-html[data-mode=dark][data-k=mat]{--kc:#9fc9bd;--kc-soft:rgba(159,201,189,.16)}
+html{--kc:#16557a;--kc-ink:#fff;--kc-soft:#dce8f0;--hd:#123650;--ul:#7fc4ec;--pri:#16557a;--pri-ink:#fff;--pri-soft:#dce8f0;--pri-mid:#7fa3bc}
+html[data-k=drug]{--kc:#a2553a;--kc-ink:#fff;--kc-soft:#f3e3dc;--hd:#5c2e20;--ul:#f3b299;--pri:#a2553a;--pri-ink:#fff;--pri-soft:#f3e3dc;--pri-mid:#c99a88}
+html[data-k=mat]{--kc:#2f7364;--kc-ink:#fff;--kc-soft:#dcebe6;--hd:#1c483e;--ul:#8ed6c2;--pri:#2f7364;--pri-ink:#fff;--pri-soft:#dcebe6;--pri-mid:#86b3a8}
+html[data-k=all]{--kc:#3f4c5c;--kc-ink:#fff;--kc-soft:#e1e5ea;--hd:#2c3542;--ul:#c9d3de;--pri:#3f4c5c;--pri-ink:#fff;--pri-soft:#e1e5ea;--pri-mid:#8e9aa8}
+html[data-mode=dark]{--kc:#7fc4ec;--kc-ink:#0d1b27;--kc-soft:#1e3546;--hd:#0d1b27;--ul:#7fc4ec;--pri:#7fc4ec;--pri-ink:#0d1b27;--pri-soft:#1e3546;--pri-mid:#4e86a8}
+html[data-mode=dark][data-k=drug]{--kc:#f0a98c;--kc-ink:#0d1b27;--kc-soft:#3a241c;--hd:#2a1711;--ul:#f0a98c;--pri:#f0a98c;--pri-ink:#0d1b27;--pri-soft:#3a241c;--pri-mid:#a8705a}
+html[data-mode=dark][data-k=mat]{--kc:#8ed6c2;--kc-ink:#0d1b27;--kc-soft:#1b3530;--hd:#0f2520;--ul:#8ed6c2;--pri:#8ed6c2;--pri-ink:#0d1b27;--pri-soft:#1b3530;--pri-mid:#5a9486}
+html[data-mode=dark][data-k=all]{--kc:#b4c2d1;--kc-ink:#0d1b27;--kc-soft:#2a333d;--hd:#171d25;--ul:#b4c2d1;--pri:#b4c2d1;--pri-ink:#0d1b27;--pri-soft:#2a333d;--pri-mid:#6f7c8a}
 .kinds button{padding:0 .3rem;white-space:nowrap;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:.35rem}
 .kinds svg{width:1.15rem;height:1.15rem;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .kinds.noico svg{display:none}
-.kinds button[data-kind=pay]{--bc:#587087}.kinds button[data-kind=drug]{--bc:#9a6652}.kinds button[data-kind=mat]{--bc:#4f7f73}
-html[data-mode=dark] .kinds button[data-kind=pay]{--bc:#a9bdcf}html[data-mode=dark] .kinds button[data-kind=drug]{--bc:#dcae98}html[data-mode=dark] .kinds button[data-kind=mat]{--bc:#9fc9bd}
-html .seg.kinds button{color:var(--bc);border-bottom:.2rem solid var(--bc)}
-html[data-k] .seg.kinds button[aria-pressed="true"]{background:var(--kc);color:var(--kc-ink);border-bottom-color:var(--kc);font-weight:700;box-shadow:none}
 /* 清單卡片、明細大卡左邊一條代表色；搜尋框、代碼標籤帶一點同色 */
 #list .item,#home .item,#dBody .hero,#mOut .mrow,#mOut .total{border-left:.32rem solid var(--kc)}
 #searchBox input{border-bottom:.16rem solid var(--kc)}
-html[data-k] #chips .chip[aria-pressed="true"],html[data-k] #chips2 .chip[aria-pressed="true"]{background:var(--kc);color:var(--kc-ink)}
 #list .item .code,#home .item .code,#dCode{background:var(--kc-soft)}
-/* 「綜合」（三類一起找）：整體用色系主色，每張卡片依自己的種類上色 */
-html[data-k=all]{--kc:var(--pri);--kc-ink:var(--pri-ink);--kc-soft:var(--pri-soft)}
-.kinds button[data-kind=all]{--bc:var(--pri)}
-.item.k-pay,.hero.k-pay{--kc:#587087;--kc-soft:rgba(88,112,135,.14)}
-.item.k-drug,.hero.k-drug{--kc:#9a6652;--kc-soft:rgba(154,102,82,.14)}
-.item.k-mat,.hero.k-mat{--kc:#4f7f73;--kc-soft:rgba(79,127,115,.14)}
-html[data-mode=dark] .item.k-pay,html[data-mode=dark] .hero.k-pay{--kc:#a9bdcf;--kc-soft:rgba(169,189,207,.16)}
-html[data-mode=dark] .item.k-drug,html[data-mode=dark] .hero.k-drug{--kc:#dcae98;--kc-soft:rgba(220,174,152,.16)}
-html[data-mode=dark] .item.k-mat,html[data-mode=dark] .hero.k-mat{--kc:#9fc9bd;--kc-soft:rgba(159,201,189,.16)}
+/* 「綜合」（三類一起找）：每張卡片依自己的種類上色 */
+.item.k-pay,.hero.k-pay,.mrow.k-pay{--kc:#16557a;--kc-soft:#dce8f0}
+.item.k-drug,.hero.k-drug,.mrow.k-drug{--kc:#a2553a;--kc-soft:#f3e3dc}
+.item.k-mat,.hero.k-mat,.mrow.k-mat{--kc:#2f7364;--kc-soft:#dcebe6}
+html[data-mode=dark] :is(.item,.hero,.mrow).k-pay{--kc:#7fc4ec;--kc-soft:#1e3546}
+html[data-mode=dark] :is(.item,.hero,.mrow).k-drug{--kc:#f0a98c;--kc-soft:#3a241c}
+html[data-mode=dark] :is(.item,.hero,.mrow).k-mat{--kc:#8ed6c2;--kc-soft:#1b3530}
 /* 只在寬螢幕顯示的補充文字（手機放不下） */
 .wonly{display:none}
 html.wide .wonly{display:inline}
@@ -493,10 +427,102 @@ html.wide .item{scroll-margin-top:calc(var(--hh,10rem) + .5rem)}
 .qrbox svg{display:block;width:100%;height:auto}
 .guide h3{font-size:1rem;margin:1.1rem .3rem .35rem;color:var(--pri)}
 .guide kbd{font-family:inherit;font-size:.82rem;background:var(--surface2);border:1px solid var(--line);border-bottom-width:2px;border-radius:.35rem;padding:.02rem .4rem}
+/* ---------- 第 46 版新版面：深色標題區（跟著種類變色）＋淡底卡片。色系與版面風格已拿掉，只剩亮色／暗色 ---------- */
+header{padding-top:0}
+.hd{background:var(--hd);color:var(--hd-ink);padding:calc(env(safe-area-inset-top) + .7rem) 0 .85rem;transition:background-color .25s}
+.hd h1{font-size:1.15rem;display:flex;align-items:center;gap:.5rem}
+.logo{width:1.6rem;height:1.6rem;border-radius:.42rem;background:#fff;color:var(--hd);display:grid;place-items:center;flex:none;transition:color .25s}
+.logo svg{width:1rem;height:1rem;stroke-width:3}
+.hd .asof{background:rgba(255,255,255,.13);color:var(--hd-ink);border-radius:.5rem}
+.hd .asof.warn{background:var(--warn-soft);color:var(--warn)}
+.hd .asof.inst{background:#fff;color:var(--hd);font-weight:600}
+.kinds{margin:.45rem 0 0;gap:0}
+html .seg.kinds button{background:none;border-radius:0;box-shadow:none;color:var(--hd-mut);border-bottom:.18rem solid transparent;height:2.6rem;font-size:.95rem;min-width:0}
+html[data-k] .seg.kinds button[aria-pressed="true"]{background:none;color:var(--hd-ink);border-bottom-color:var(--ul);font-weight:700}
+.hd .search{margin:.7rem 0 0}
+.search input{height:2.9rem;border-radius:.65rem;background:#fff;color:#102a3f;box-shadow:none;border:0}
+html[data-mode=dark] .search input{background:#26323d;color:var(--ink)}
+#searchBox input{border-bottom:0}
+.search input:focus{box-shadow:0 0 0 .2rem rgba(255,255,255,.3)}
+.search>svg{color:#7b8a98}
+.qhist{padding-top:.55rem}
+#chipsA{gap:1.15rem;border-bottom:.0625rem solid var(--line);padding-bottom:0;margin-bottom:.6rem;padding-top:.15rem}
+#chipsA .chip{background:none;border-radius:0;padding:0 .05rem;height:2.5rem;border-bottom:.15rem solid transparent;font-size:.92rem;box-shadow:none}
+html[data-k] #chips #chipsA .chip[aria-pressed="true"]{background:none;color:var(--ink);font-weight:700;border-bottom-color:var(--kc)}
+#chips .chips+.chips{margin-top:0}
+.chip{height:2rem;border-radius:.45rem;padding:0 .8rem;box-shadow:inset 0 0 0 .0625rem var(--line)}
+.chip[aria-pressed="true"]{box-shadow:none}
+.chip.sm{border-radius:.4rem}
+.tools{gap:.2rem .3rem}
+.tools .count{order:-1;margin:0 auto 0 0;font-size:.88rem;color:var(--ink);font-weight:600}
+.tools select,.tools>.tbtn,.tools .mwrap>.tbtn{background-color:transparent;color:var(--sub);height:2rem}
+.tools select{text-align-last:right;flex:0 1 auto;min-width:5rem;width:9.5rem}
+.tools{flex-wrap:nowrap}
+.tools .count,.tools>.tbtn,.tools .mwrap{flex:none}
+.tools>.tbtn[aria-pressed="true"],.tools .mwrap>.tbtn[aria-expanded="true"]{background-color:var(--pri-soft);color:var(--pri)}
+main.wrap{padding-top:.3rem}
+.list{gap:.5rem}
+.item{border-radius:.8rem;padding:.8rem .95rem;gap:.15rem .75rem;box-shadow:var(--shadow)}
+.item,.hero,.mrow{--pri:var(--kc);--pri-soft:var(--kc-soft)}
+#list .item,#home .item,#dBody .hero,#mOut .mrow,#mOut .total{border-left:0}
+.code,#list .item .code,#home .item .code{background:none;padding:0;color:var(--kc);font-weight:700}
+.pts{color:var(--ink);font-size:1.22rem;letter-spacing:-.01em}
+.name{margin-top:.1rem}
+.en{margin-top:0}
+.tag{border-radius:.35rem;background:var(--pri-soft);color:var(--pri);font-weight:600}
+.snip{border-radius:.45rem}
+.qb.on{background:none}
+.qb[data-qfav].on{color:#c98b1b}
+html[data-mode=dark] .qb[data-qfav].on{color:#e9b04a}
+html.wide .item.sel{box-shadow:inset 0 0 0 .1rem var(--kc);background:var(--kc-soft)}
+html[data-mode=dark] :is(.item,.hero,.card,.memo,.mrow,.note,.cmp,.btn:not(.primary),.seg button:not([aria-pressed="true"])){box-shadow:inset 0 0 0 .0625rem rgba(255,255,255,.06)}
+html.wide[data-mode=dark] .item.sel{box-shadow:inset 0 0 0 .1rem var(--kc)}
+html[data-mode=dark] .seg.kinds button{box-shadow:none}
+body::after,dialog:modal::after{background:var(--hd)}
+/* 整頁視窗的標題列 */
+.sheet-head{background:var(--hd);color:var(--hd-ink);padding-bottom:.55rem}
+.sheet-head .icon-btn{background:rgba(255,255,255,.13);color:#fff;width:2.4rem;height:2.4rem;box-shadow:none}
+.sheet-head .code,.sheet-head #dCode{color:#fff;background:none}
+.sheet-head .tbtn{background:rgba(255,255,255,.14);color:#fff}
+.sheet-body{padding-top:.9rem}
+html.wide #dlg .sheet-head{background:none;color:var(--ink);padding-bottom:.2rem}
+html.wide #dlg .sheet-head #dCode{color:var(--kc);background:var(--kc-soft);padding:.1rem .6rem}
+html.wide #dlg .sheet-head .tbtn{background:var(--surface);color:var(--ink)}
+html.wide #dlg .sheet-body{padding-top:.4rem}
+/* 明細 */
+.hero{border-radius:.9rem;padding:1rem 1.1rem 0;overflow:hidden}
+.hx{display:flex;align-items:center;gap:.7rem;font-size:.8rem;color:var(--sub);flex-wrap:wrap}
+.hstat{display:inline-flex;align-items:center;gap:.35rem;color:#2e7d5b;font-weight:600}
+.hstat::before{content:"";width:.45rem;height:.45rem;border-radius:50%;background:currentColor}
+.hstat.w{color:var(--warn)}
+html[data-mode=dark] .hstat{color:#6fcf9f}
+html[data-mode=dark] .hstat.w{color:var(--warn)}
+.hero h2{margin:.45rem 0 0;font-size:1.25rem;line-height:1.4}
+.hprice{display:flex;align-items:flex-end;gap:.4rem 1.8rem;flex-wrap:wrap;margin:.9rem -1.1rem 0;padding:.75rem 1.1rem .9rem;background:var(--kc-soft);border-top:.0625rem solid var(--line)}
+.hero .lbl{letter-spacing:0;font-size:.74rem}
+.big{color:var(--kc);font-size:2.3rem;letter-spacing:-.02em}
+.hv{font-weight:600;font-variant-numeric:tabular-nums;font-size:.98rem;line-height:1.9;overflow-wrap:anywhere}
+.card,.memo,.note{border-radius:.9rem}
+.sec{font-weight:600;letter-spacing:.06em}
+.mlist{margin:0;padding-left:1.45rem}
+.mlist li{padding:.12rem 0 .12rem .1rem}
+.mlist li::marker{color:var(--kc);font-weight:700;font-variant-numeric:tabular-nums}
+.actions{background:var(--surface);gap:.45rem}
+.btn{height:2.75rem;border-radius:.65rem;box-shadow:inset 0 0 0 .0625rem var(--line)}
+.btn.primary{box-shadow:none}
+.seg button{border-radius:.65rem;height:2.75rem;box-shadow:inset 0 0 0 .0625rem var(--line)}
+.seg button[aria-pressed="true"]{box-shadow:none}
+.tbtn{border-radius:.5rem}
+.mrow,.cmp,.total,.banner,.callout,.chgbar{border-radius:.8rem}
+.menu{border-radius:.7rem}
+.clink{border-radius:.3rem}
+html.desk #dlg{background:var(--bg)}
+html.desk #dlg .actions{background:none}
+@media (prefers-reduced-motion: reduce){.hd,.logo{transition:none}}
 /* 列印：只印「列印區」，一律白底黑字 */
 #printArea{display:none}
 @media print{
-  html,html[data-mode],html[data-theme]{--bg:#fff;--surface:#fff;--surface2:#f3f4f6;--ink:#111;--sub:#555;--line:#c9ccd1;--pri:#2f4a66;--pri-ink:#fff;--pri-soft:#e6ecf2;--pri-mid:#9fb1c4;--pts:#7a3b2e;--warn:#6b4f00;--warn-soft:#fbf1cf;--mark:#fff2a8;--blue:#2f4a66;--blue-soft:#e6ecf2;--kc:#2f4a66;--kc-soft:#eef1f4;--shadow:none}
+  html,html[data-mode],html[data-k],html[data-mode][data-k]{--bg:#fff;--surface:#fff;--surface2:#f3f4f6;--ink:#111;--sub:#555;--line:#c9ccd1;--pri:#2f4a66;--pri-ink:#fff;--pri-soft:#e6ecf2;--pri-mid:#9fb1c4;--pts:#7a3b2e;--warn:#6b4f00;--warn-soft:#fbf1cf;--mark:#fff2a8;--blue:#2f4a66;--blue-soft:#e6ecf2;--kc:#2f4a66;--kc-soft:#eef1f4;--shadow:none}
   html{font-size:10.5pt!important}
   body{background:#fff!important}
   html.printing body>*:not(#printArea){display:none!important}
@@ -506,7 +532,7 @@ html.wide .item{scroll-margin-top:calc(var(--hh,10rem) + .5rem)}
   #printArea button{font:inherit;color:inherit}
   #printArea .note,#printArea .grpnew,#printArea [data-grpnew],#printArea [data-cmpgrp],#printArea [data-ingr],#printArea .seg,#printArea .tools,#printArea .swipehint,#printArea .chips{display:none!important}
   #printArea .card,#printArea .hero,#printArea .memo,#printArea .mrow,#printArea .cmp,#printArea .total,#printArea .callout{box-shadow:none!important;border:1px solid #c9ccd1;break-inside:avoid}
-  #printArea .hero{border-left:3pt solid #2f4a66}
+  #printArea .hprice{background:#f3f4f6}
   #printArea .mrow{display:block;width:100%;text-align:left;background:#fff;margin:0 0 4pt}
   #printArea .row.long dd,#printArea .cmemo,#printArea .memo{max-height:none!important;overflow:visible!important}
   #printArea .cmp{overflow:visible!important}
@@ -532,11 +558,11 @@ html.wide .item{scroll-margin-top:calc(var(--hh,10rem) + .5rem)}
 </head>
 <body>
 <header>
-  <div class="wrap">
+  <div class="hd"><div class="wrap">
     <div class="title">
-      <h1>健保項目查詢</h1>
+      <h1><i class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i>健保項目查詢</h1>
       <span style="display:flex;gap:.4rem;align-items:center">
-      <button class="asof" id="instTop" type="button" hidden style="background:var(--pri);color:var(--pri-ink);font-weight:600;box-shadow:none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.500 12 15l4.500-4.500M5 19h14"/></svg>安裝</button>
+      <button class="asof inst" id="instTop" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.500 12 15l4.500-4.500M5 19h14"/></svg>安裝</button>
       <button class="asof" id="lookBtn" type="button" aria-label="外觀與字體設定"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:1.15rem;height:1.15rem"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2 0-1.5-1-2 0-3 1-.9 2.500-.5 4-.5 2 0 3-1.500 3-3.500 0-5-4-9-9-9z"/><circle cx="7.500" cy="11" r="1"/><circle cx="10" cy="7.500" r="1"/><circle cx="14.500" cy="7.500" r="1"/></svg></button>
       <button class="asof" id="asof" type="button" aria-label="關於與資料日期"><span id="asofText">載入中…</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button>
@@ -550,6 +576,8 @@ html.wide .item{scroll-margin-top:calc(var(--hh,10rem) + .5rem)}
       <button class="clear" id="clear" type="button" aria-label="清除搜尋">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
+  </div></div>
+  <div class="wrap">
     <div class="chips qhist" id="qhist" role="group" aria-label="最近搜尋過的關鍵字" hidden></div>
     <div id="chips" role="group" aria-label="分類"><div class="chips" id="chipsA"></div><div class="chips" id="chipsB"></div></div>
     <div class="chips" id="chips2" role="group" aria-label="細分類" hidden></div>
@@ -642,10 +670,6 @@ html.wide .item{scroll-margin-top:calc(var(--hh,10rem) + .5rem)}
   <div class="sheet-body">
     <div class="sec">亮色／暗色</div>
     <div class="seg" id="lMode"><button type="button" data-mode-set="auto">跟隨手機</button><button type="button" data-mode-set="light">亮色</button><button type="button" data-mode-set="dark">暗色</button></div>
-    <div class="sec">色系</div>
-    <div class="sw" id="lTheme"><button type="button" data-theme-set="blue"><i style="background:#7f95aa"></i>霧藍</button><button type="button" data-theme-set="green"><i style="background:#8fa08f"></i>鼠尾草綠</button><button type="button" data-theme-set="rose"><i style="background:#c09aa0"></i>乾燥玫瑰</button><button type="button" data-theme-set="tea"><i style="background:#b39f88"></i>奶茶</button><button type="button" data-theme-set="purple"><i style="background:#a199b8"></i>薰衣草紫</button></div>
-    <div class="sec">版面風格</div>
-    <div class="seg" id="lStyle"><button type="button" data-style-set="card">卡片</button><button type="button" data-style-set="minimal">極簡</button><button type="button" data-style-set="paper">紙感</button></div>
     <div class="sec">字體大小</div>
     <div class="seg" id="lFont"><button type="button" data-font-set="0">標準</button><button type="button" data-font-set="1">大</button><button type="button" data-font-set="2">特大</button><button type="button" data-font-set="3">最大</button></div>
     <div class="sec">預覽</div>
@@ -684,7 +708,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='45';
+const APP_VER='46';
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
@@ -1075,6 +1099,14 @@ function linkify(text,self){
     return u.length>=4&&u!==self&&/\d/.test(u)&&/[A-Z]/.test(u)&&codeMap.has(u)?`<button type="button" class="clink" data-code="${u}">${t}</button>`:t;
   });
 }
+/* 備註裡「1.…2.…3.…」連在一起的條列，拆成一條一條顯示。只有編號從 1 開始、依序遞增、至少兩條才拆，其他情況原樣顯示 */
+function memoList(text,self){
+  const re=/(^|[^0-9A-Za-z.．(（])(\d{1,2}) ?[.．](?=[^0-9])/g,cuts=[];let m,want=1;
+  while((m=re.exec(text))){if(+m[2]===want){cuts.push([m.index+m[1].length,re.lastIndex]);want++}}
+  if(cuts.length<2)return linkify(text,self);
+  const head=text.slice(0,cuts[0][0]).trim();
+  return (head?linkify(head,self)+'\n':'')+'<ol class="mlist">'+cuts.map((c,i)=>'<li>'+linkify(text.slice(c[1],i+1<cuts.length?cuts[i+1][0]:text.length).trim(),self)+'</li>').join('')+'</ol>';
+}
 function openItem(i,opt){
   opt=opt||{};
   const x=items[i];if(!x)return;
@@ -1098,10 +1130,9 @@ function openItem(i,opt){
   const cg=chgOf(x);
   const groups=[...new Set([...favs].map(c=>favGroups[c]).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
   const row=(k,v)=>v?`<div class="row${v.length>22||k.length>9?' long':''}"><dt>${k}</dt><dd>${esc(v)}</dd></div>`:'';
-  const rows=xk==='drug'?row('成分名稱／含量',x.ing)+row('規格量',x.std)+row('單複方',x.mix)+row('劑型',x.dose)+row('藥品分類',x.cls)+row('藥商',x.firm)+row('ATC 代碼',x.atc?x.atc+(ATC1[x.atc.charAt(0)]?'（'+ATC1[x.atc.charAt(0)][1]+'）':''):'')+row('分類分組名稱',x.group)+row('支付價生效起迄',x.range)+ruleRow(x)+row('不適合吞服錠劑、膠囊者可用的製劑',x.oral)
-    :xk==='mat'?row('產品型號／規格',x.model)+row('單位',x.unit)+row('支付點數生效起迄',x.range)+row('是否須事前審查',x.exam)+row('事前審查生效日期',x.examDate)+(x.rule?`<div class="row long"><dt>給付規定代碼（點代碼開啟健保署的給付規定頁，需要網路；內文也列在下方「給付規定」）</dt><dd><a href="https://info.nhi.gov.tw/INAE2000/INAE2000S03?memo_code=${encodeURIComponent(x.rule)}" target="_blank" rel="noopener">${esc(x.rule)}</a></dd></div>`:'')+row('許可證字號',x.applyno)+row('藥商名稱',x.firm)+row('廠牌名稱',x.factory)
-    :`<div class="row"><dt>支付價生效起迄</dt><dd>${esc(x.range)}</dd></div>
-      <div class="row"><dt>分類</dt><dd>${dotOf(x.part)} ${x.part?esc(x.part+(x.cat?'・'+x.cat:'')):'其他'}</dd></div>
+  const rows=xk==='drug'?row('成分名稱／含量',x.ing)+row('規格量',x.std)+row('單複方',x.mix)+row('劑型',x.dose)+row('藥品分類',x.cls)+row('藥商',x.firm)+row('ATC 代碼',x.atc?x.atc+(ATC1[x.atc.charAt(0)]?'（'+ATC1[x.atc.charAt(0)][1]+'）':''):'')+row('分類分組名稱',x.group)+ruleRow(x)+row('不適合吞服錠劑、膠囊者可用的製劑',x.oral)
+    :xk==='mat'?row('產品型號／規格',x.model)+row('單位',x.unit)+row('是否須事前審查',x.exam)+row('事前審查生效日期',x.examDate)+(x.rule?`<div class="row long"><dt>給付規定代碼（點代碼開啟健保署的給付規定頁，需要網路；內文也列在下方「給付規定」）</dt><dd><a href="https://info.nhi.gov.tw/INAE2000/INAE2000S03?memo_code=${encodeURIComponent(x.rule)}" target="_blank" rel="noopener">${esc(x.rule)}</a></dd></div>`:'')+row('許可證字號',x.applyno)+row('藥商名稱',x.firm)+row('廠牌名稱',x.factory)
+    :`<div class="row"><dt>分類</dt><dd>${dotOf(x.part)} ${x.part?esc(x.part+(x.cat?'・'+x.cat:'')):'其他'}</dd></div>
       <div class="row"><dt>所屬章節</dt><dd>${x.chap?esc(x.chap):'健保署資料未列'}</dd></div>`;
   const memoTitle=xk==='mat'?'給付規定':'備註';
   const memoHead=xk==='mat'&&(x.cata||x.spec)?esc([x.cata,x.spec].filter(Boolean).join('　'))+'\n\n':'';
@@ -1110,16 +1141,16 @@ function openItem(i,opt){
     (x.ending?`<div class="callout">${WARN}<span><b>有停止日期。</b>這一段給付到 ${esc(x.end)} 為止${others.length?'，之後請看下方「同代碼的其他生效期間」':''}。</span></div>`:'');
   $('dBody').innerHTML=`${callout}
     <div class="hero k-${xk}">
-      <div class="lbl">${kind==='all'?KO(x).label+'・':''}${KO(x).lbl}</div>
-      <div class="big">${P(x)}<small>${U(x)}</small>${xk==='drug'?ptag(x):''}</div>
+      <div class="hx"><span class="hstat${x.future||x.ending?' w':''}">${x.future?'尚未生效':x.ending?'給付至 '+esc(x.end):'給付中'}</span></div>
       <h2>${esc(x.name)}</h2>
       ${x.en?`<div class="en">${esc(x.en)}</div>`:''}
+      <div class="hprice"><div><div class="lbl">${kind==='all'?KO(x).label+'・':''}${KO(x).lbl}</div><div class="big">${P(x)}<small>${U(x)}</small>${xk==='drug'?ptag(x):''}</div></div>${x.range?`<div><div class="lbl">生效起迄</div><div class="hv">${esc(x.range)}</div></div>`:''}</div>
     </div>
     <dl class="card">${rows}</dl>
     ${xk==='drug'&&x.ingName?`<div class="sec-row"><span class="sec">同成分（不分劑型、規格）</span><button class="tbtn" type="button" data-ingr>列出 ${items.filter(o=>o.k==='drug'&&o.ingName===x.ingName).length} 項</button></div>`:''}
     ${cg?`<div class="sec">最近一次資料更新的異動（${esc(fmtDate(CH[xk].from))} → ${esc(fmtDate(CH[xk].to))}）</div><div class="memo">${cg.map(esc).join('\n')}</div>`:''}
     ${others.length?`<div class="sec">同代碼的其他生效期間</div><div class="memo">${others.map(o=>esc(o.range)+'　'+P(o)+' '+U(o)+'\n'+esc(o.name)).join('\n\n')}</div>`:''}
-    ${x.memo||memoHead?`<div class="sec">${memoTitle}</div><div class="memo">${memoHead}${linkify(x.memo,x.code.toUpperCase())}</div>`:''}
+    ${x.memo||memoHead?`<div class="sec">${memoTitle}</div><div class="memo">${memoHead}${memoList(x.memo,x.code.toUpperCase())}</div>`:''}
     ${near.length?`<div class="sec-row"><span class="sec">${nearTitle}${nearAll>near.length?`（共 ${nearAll} 項，列出前 ${near.length} 項）`:''}</span>${xk==='drug'?'<button class="tbtn" type="button" data-cmpgrp>並排比較</button>':''}</div>
       ${xk==='drug'&&gmin<gmax?`<div class="hint" style="margin:0 .3rem .5rem">同分組共 ${nearAll+1} 項，價格 ${fmtNum(gmin)}～${fmtNum(gmax)} 元；這一筆是 ${P(x)} 元。</div>`:''}
       ${near.map(o=>`<button class="mrow" type="button" data-near="${o.i}">
@@ -1383,16 +1414,12 @@ $('mOut').addEventListener('click',e=>{
 function syncLook(){
   const l=window.__look.get(),f=String(window.__font.lv());
   document.querySelectorAll('[data-mode-set]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.modeSet===l.mode));
-  document.querySelectorAll('[data-theme-set]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themeSet===l.theme));
-  document.querySelectorAll('[data-style-set]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.styleSet===l.style));
   document.querySelectorAll('[data-font-set]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fontSet===f));
 }
 function showLook(){syncLook();openPage($('look'))}
 $('look').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.modeSet)window.__look.set('mode',b.dataset.modeSet);
-  else if(b.dataset.themeSet)window.__look.set('theme',b.dataset.themeSet);
-  else if(b.dataset.styleSet){window.__look.set('style',b.dataset.styleSet);setHH()}
   else if(b.dataset.fontSet){window.__font.set(+b.dataset.fontSet);syncMode();fitKinds()}
   else return;
   syncLook();
@@ -1639,6 +1666,7 @@ function fitKinds(){const k=$('kinds');k.classList.remove('noico');if([...k.quer
 window.addEventListener('resize',fitKinds);
 function syncKindUi(){
   document.documentElement.dataset.k=kind;/* 不用 data-kind，避免和按鈕的 data-kind 混淆 */
+  window.__look.get();/* 標題區顏色跟著種類變，瀏覽器外框的顏色一起換 */
   document.querySelectorAll('#kinds button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.kind===kind)));
   fitKinds();
   $('q').placeholder=K().ph;
