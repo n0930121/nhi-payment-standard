@@ -29,7 +29,9 @@
       var sw=Math.min(screen.width||1e9,screen.height||1e9);
       if(navigator.maxTouchPoints>0&&lw<lh&&sw<=600&&lw>=900&&lw>sw*1.25)k=k*Math.min(lw/sw,4);
       d.style.fontSize=(16*k)+'px';
-      d.classList.toggle('wide',lw>=640&&lw/(16*k)>=36&&lh/(16*k)>=30);
+      var w=lw>=640&&lw/(16*k)>=36&&lh/(16*k)>=30;d.classList.toggle('wide',w);
+      /* 電腦螢幕（寬度夠放「側欄＋明細」）另外排版；摺疊機展開、平板直放不算 */
+      d.classList.toggle('desk',w&&lw/(16*k)>=62);
     }catch(e){}
     rec();
   }
@@ -362,6 +364,38 @@ html.wide #dlg{position:fixed;inset:var(--hh,10rem) 0 0 42%;width:auto;height:au
 html.wide #dlg .sheet-head{padding-top:.2rem}
 html.wide #dlg .actions{border-top:0}
 dialog,.sheet-body{outline:none}
+/* ---------- 電腦螢幕（html.desk）：左邊固定寬度的側欄（標題、搜尋、清單），右邊明細從最上面開始；超寬螢幕整體置中。
+   手機、摺疊機展開、平板直放不會套到這一段 ---------- */
+html.desk{--lw:31rem;--gut:max(0rem,calc((100vw - 96rem)/2))}
+html.desk header{width:var(--lw);margin-left:var(--gut)}
+html.desk header .wrap{padding-left:1.25rem;padding-right:.9rem}
+html.desk main.wrap{width:var(--lw);margin-left:var(--gut);padding-left:1.25rem;padding-right:.9rem}
+html.desk #dlg{inset:0 0 0 calc(var(--gut) + var(--lw));border-left:1px solid var(--line);background:var(--surface2)}
+html.desk #dlg{container-type:inline-size}
+html.desk #dlg .sheet-head,html.desk #dlg .sheet-body,html.desk #dlg .actions{box-sizing:border-box;width:100%;max-width:52rem;margin-left:auto;margin-right:auto}
+html.desk #dlg .sheet-head{padding-top:1.4rem}
+html.desk #dlg .sheet-body{padding-left:1.5rem;padding-right:1.5rem}
+html.desk #dlg .actions{padding-left:1.5rem;padding-right:1.5rem;background:none}
+html.desk #dlg .actions .btn{max-width:14rem}
+html.desk .fab{left:calc(var(--gut) + var(--lw) - 4.2rem)}
+/* 明細的欄位排成兩欄（不畫分隔線），內容長的欄位佔整列 */
+/* 明細夠寬才分兩欄（視窗較小時維持一欄，避免擠到換行） */
+@container (min-width:48rem){
+  html.desk #dBody dl.card{display:grid;grid-template-columns:1fr 1fr;column-gap:3rem;padding-top:.5rem;padding-bottom:.5rem}
+  html.desk #dBody dl.card .row{border-top:0;padding:.55rem 0}
+  html.desk #dBody dl.card .row.long{grid-column:1/-1}
+}
+html.desk #dBody dl.card .row.long dd{max-height:20rem}
+/* 整頁視窗（多筆查詢、外觀設定、關於）改成置中的浮動視窗，後面的畫面變暗 */
+html.desk dialog:modal{max-width:46rem;height:min(90vh,58rem);margin:auto;border-radius:1.4rem;box-shadow:0 1.5rem 4rem rgba(0,0,0,.35);overflow:hidden}
+html.desk dialog#multi:modal{max-width:min(94vw,88rem)}
+html.desk dialog:modal::backdrop{background:rgba(18,24,32,.5)}
+html.desk dialog:modal .sheet-head{padding-top:.9rem}
+html.desk .cmp{--cw:17rem}
+html.desk .swipehint{display:none}
+/* 滑鼠 */
+html.desk .item,html.desk .chip,html.desk .tbtn,html.desk .seg button,html.desk .btn,html.desk .mrow,html.desk .asof{cursor:pointer}
+html.desk .item:hover{border-color:var(--pri-mid)}
 html.wide #dlg .sheet-head [data-close]{display:none}
 html.wide .item.sel{box-shadow:inset 0 0 0 .14rem var(--pri-mid)}
 .about p{font-size:.95rem;margin:.7rem .3rem}
@@ -518,7 +552,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='36';
+const APP_VER='37';
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
@@ -1021,7 +1055,7 @@ function renderMulti(){
     const rest=multi.map((e,n)=>e.item?'':openRow(e,n)).join('');
     $('mOut').innerHTML=head+`<div class="total"><span>${found.length} 筆${pend?`，${pend} 筆待選`:''}${miss?`，${miss} 筆查不到`:''}</span><span><b>${fmtNum(total)}</b><small>${U()}</small></span></div>
       ${rest}
-      ${found.length>1?'<div class="hint" style="margin:.5rem .3rem 0">左右滑動可以看其他筆；手機橫放可以一次看更多欄。</div>':''}
+      ${found.length>1?'<div class="hint swipehint" style="margin:.5rem .3rem 0">左右滑動可以看其他筆；手機橫放可以一次看更多欄。</div>':''}
       ${found.length?`<div class="cmp"><table style="--n:${found.length}"><thead><tr><th></th>${found.map(e=>`<td><button type="button" class="code" data-i="${e.item.i}">${esc(e.item.code)}</button></td>`).join('')}</tr></thead>
       <tbody>${F.map(([n,fn])=>`<tr><th>${n}</th>${found.map(e=>`<td>${fn(e)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:''}`;
     return;
