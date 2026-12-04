@@ -455,7 +455,7 @@ html.wide .wonly{display:inline}
 .tools .menu{left:auto;right:0}
 /* 分類按鈕分兩列：上面是狀態（全部、收藏、最近…），下面是分類 */
 #chips .chips+.chips{margin-top:-.2rem}
-/* 卡片右上角的快捷鈕：收藏、加入比較籃 */
+/* 卡片右上角的快捷鈕：收藏、加入比較清單 */
 .item{position:relative}
 .qa{position:absolute;right:.7rem;bottom:.55rem;display:inline-flex;gap:.1rem}
 /* 卡片最後一行留位置給右下角的快捷鈕 */
@@ -473,7 +473,7 @@ html.wide .wonly{display:inline}
 .conds .chip.sm{background:var(--pri-soft);color:var(--pri);gap:.35rem}
 .conds .chip.sm[data-cond=all]{background:none;color:var(--sub);text-decoration:underline}
 .sugg{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;align-items:center;margin-top:.9rem}
-/* 底部浮動列：比較籃、整批管理 */
+/* 底部浮動列：比較清單、整批管理 */
 .dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + .8rem);z-index:6;display:flex;gap:.4rem;align-items:center;
   background:var(--ink);color:var(--bg);border-radius:1.5rem;padding:.4rem .45rem .4rem 1rem;box-shadow:0 .4rem 1.2rem rgba(0,0,0,.32);font-size:.88rem;white-space:nowrap;max-width:calc(100vw - 1.2rem)}
 .dock .tbtn{background:var(--bg);color:var(--ink);height:2.2rem;border-radius:1.1rem;box-shadow:none}
@@ -684,7 +684,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='44';
+const APP_VER='45';
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
@@ -697,7 +697,7 @@ function pick(code){
   const l=codeMap.get(String(code).toUpperCase());if(!l)return null;
   return l.find(x=>!x.future)||l[0];
 }
-let cmp=store.get('nhi.cmp',[]);if(!Array.isArray(cmp))cmp=[];   /* 比較籃：['種類:代碼', ...] */
+let cmp=store.get('nhi.cmp',[]);if(!Array.isArray(cmp))cmp=[];   /* 比較清單：['種類:代碼', ...] */
 let combos=store.get('nhi.combos',[]);if(!Array.isArray(combos))combos=[];   /* 常用組合：[{n:名稱,k:種類,c:代碼文字}] */
 const bulk={on:false,sel:new Set()};              /* 收藏的整批管理 */
 const cmpKey=x=>x.k+':'+x.code;
@@ -991,7 +991,7 @@ function card(x,toks){
         snip=(a>0?'…':'')+flat.slice(a,a+60)+(a+60<flat.length?'…':'');
       }
     }
-    const qa=`<span class="qa"><span class="qb${favs.has(x.code)?' on':''}" data-qfav role="button" aria-label="${favs.has(x.code)?'取消收藏':'收藏'}" title="${favs.has(x.code)?'取消收藏':'收藏'}">${STAR}</span><span class="qb${cmp.includes(cmpKey(x))?' on':''}" data-qcmp role="button" aria-label="加入比較籃" title="加入比較籃">${CMPICO}</span></span>`;
+    const qa=`<span class="qa"><span class="qb${favs.has(x.code)?' on':''}" data-qfav role="button" aria-label="${favs.has(x.code)?'取消收藏':'收藏'}" title="${favs.has(x.code)?'取消收藏':'收藏'}">${STAR}</span><span class="qb${cmp.includes(cmpKey(x))?' on':''}" data-qcmp role="button" aria-label="加入比較" title="加入比較">${CMPICO}</span></span>`;
     return `<button class="item k-${x.k}${String(x.i)===$('dlg').dataset.i&&isWide()?' sel':''}${bulk.on?' pick'+(bulk.sel.has(x.code)?' picked':''):''}" type="button" data-i="${x.i}">${qa}
       <span class="top"><span class="code" data-copy="${esc(x.code)}" title="點一下複製代碼">${hl(x.code,toks)}${COPY}</span>${kind==='mat'&&!x.lbl?'':`<span class="cat">${dotOf(x.part)}${esc(lab)}</span>`}</span>
       <span class="pts">${P(x)}<small>${U(x)}</small></span>
@@ -1660,26 +1660,26 @@ async function setKind(k){
   if(isWide())clearDetail();
   return loadKind(k);
 }
-/* ---------- 收藏、比較籃（卡片上的快捷鈕與明細共用） ---------- */
+/* ---------- 收藏、比較清單（卡片上的快捷鈕與明細共用） ---------- */
 function toggleFav(x){
   if(favs.has(x.code)){favs.delete(x.code);if(favGroups[x.code]){delete favGroups[x.code];store.set('nhi.favGroups',favGroups)}}else favs.add(x.code);
   store.set('nhi.favs',[...favs]);toast(favs.has(x.code)?'已加入收藏':'已取消收藏');
 }
 function toggleCmp(x){
   const k=cmpKey(x),n=cmp.indexOf(k);
-  if(n>=0)cmp.splice(n,1);else{if(cmp.length>=12){toast('比較籃最多放 12 筆');return}cmp.push(k)}
-  store.set('nhi.cmp',cmp);toast(n>=0?'已從比較籃移除':'已加入比較籃（'+cmp.length+' 筆）');syncDocks();
+  if(n>=0)cmp.splice(n,1);else{if(cmp.length>=12){toast('最多比較 12 筆');return}cmp.push(k)}
+  store.set('nhi.cmp',cmp);toast(n>=0?'已取消比較':'已加入比較（'+cmp.length+' 筆）');syncDocks();
 }
-/* 底部浮動列：整批管理中顯示整批列，否則比較籃有東西就顯示比較籃 */
+/* 底部浮動列：整批管理中顯示整批列，否則比較清單有東西就顯示比較清單 */
 function syncDocks(){
   $('bulkBar').hidden=!bulk.on;
   if(bulk.on){$('bulkTxt').textContent='已選 '+bulk.sel.size+' 筆';$('bulkDel').textContent='取消收藏';$('bulkDel').dataset.arm=''}
-  $('cmpBar').hidden=bulk.on||!cmp.length;$('cmpTxt').textContent='比較籃 '+cmp.length+' 筆';
+  $('cmpBar').hidden=bulk.on||!cmp.length;$('cmpTxt').textContent='比較 '+cmp.length+' 筆';
   document.body.classList.toggle('has-dock',bulk.on||cmp.length>0);
 }
-$('cmpClr').addEventListener('click',()=>{cmp=[];store.set('nhi.cmp',cmp);refreshList();toast('比較籃已清空')});
+$('cmpClr').addEventListener('click',()=>{cmp=[];store.set('nhi.cmp',cmp);refreshList();toast('已清空比較')});
 $('cmpGo').addEventListener('click',async()=>{
-  if(cmp.length<2){toast('比較籃至少要 2 筆才能比較');return}
+  if(cmp.length<2){toast('至少要 2 筆才能比較');return}
   const ks=[...new Set(cmp.map(c=>c.split(':')[0]))],codes=cmp.map(c=>c.slice(c.indexOf(':')+1));
   /* 都是同一類而且就是目前這一類（或目前在綜合）就直接比；否則切到那一類，跨類就切到綜合 */
   const want=kind==='all'?'all':ks.length===1?ks[0]:'all';
@@ -1949,7 +1949,7 @@ function showGuide(){
 「清單」會列出每一筆和合計；「並排比較」把每一筆排成一欄對照。
 在「綜合」裡可以把三類的代碼混著貼，合計會把點和元分開。
 可以複製結果貼到 Excel、匯出 Excel 或列印。
-<b>比較籃</b>：卡片右上角的雙欄圖示點一下就放進比較籃，逛完後按畫面下方的「並排比較」一次比。
+<b>比較</b>：卡片右下角的雙欄圖示（或明細下方的「加入比較」）點一下就加入，逛完後按畫面下方的「並排比較」一次比。
 <b>常用組合</b>：常一起查的代碼，貼好後按「＋存成常用組合」取個名字，之後在首頁或多筆查詢裡點一下就帶出來。</div>
     <h3>7. 匯出</h3>
     <div class="memo">工具列的「匯出」會把目前清單（你選的分類、篩選和關鍵字篩出來的全部）存成 Excel。</div>
