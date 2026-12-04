@@ -393,6 +393,8 @@ html.desk dialog:modal::backdrop{background:rgba(18,24,32,.5)}
 html.desk dialog:modal .sheet-head{padding-top:.9rem}
 html.desk .cmp{--cw:17rem}
 html.desk .swipehint{display:none}
+/* 分類按鈕在手機是左右滑動的一列；電腦用滑鼠不好滑，改成自動換行，全部看得到 */
+html.desk .chips{flex-wrap:wrap;overflow:visible;row-gap:.45rem}
 /* 滑鼠 */
 html.desk .item,html.desk .chip,html.desk .tbtn,html.desk .seg button,html.desk .btn,html.desk .mrow,html.desk .asof{cursor:pointer}
 html.desk .item:hover{border-color:var(--pri-mid)}
@@ -552,7 +554,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='37';
+const APP_VER='38';
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
