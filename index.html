@@ -439,6 +439,10 @@ html[data-k=all]{--kc:var(--pri);--kc-ink:var(--pri-ink);--kc-soft:var(--pri-sof
 html[data-mode=dark] .item.k-pay,html[data-mode=dark] .hero.k-pay{--kc:#a9bdcf;--kc-soft:rgba(169,189,207,.16)}
 html[data-mode=dark] .item.k-drug,html[data-mode=dark] .hero.k-drug{--kc:#dcae98;--kc-soft:rgba(220,174,152,.16)}
 html[data-mode=dark] .item.k-mat,html[data-mode=dark] .hero.k-mat{--kc:#9fc9bd;--kc-soft:rgba(159,201,189,.16)}
+/* 只在寬螢幕顯示的補充文字（手機放不下） */
+.wonly{display:none}
+html.wide .wonly{display:inline}
+.actions .btn{white-space:nowrap}
 /* 「更多」選單（工具列、明細下方共用） */
 .mwrap{position:relative;display:inline-flex}
 .menu{position:absolute;top:calc(100% + .35rem);left:0;z-index:30;display:flex;flex-direction:column;gap:.35rem;min-width:11.5rem;padding:.5rem;border-radius:.95rem;
@@ -653,7 +657,7 @@ html.wide .item{scroll-margin-top:calc(var(--hh,10rem) + .5rem)}
   <div class="sheet-head">
     <button class="icon-btn" type="button" data-close aria-label="返回">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <strong id="aTitle">關於這個 APP</strong>
+    <strong id="aTitle">關於這個工具</strong>
   </div>
   <div class="sheet-body about" id="aBody"></div>
 </div></dialog>
@@ -680,7 +684,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='42';
+const APP_VER='43';
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
@@ -1126,12 +1130,12 @@ function openItem(i,opt){
       <div class="sec">我的註記</div><textarea class="note" id="dNote" maxlength="500" placeholder="寫給自己看的備忘，只存在這支手機">${esc(notes[x.code]||'')}</textarea>`:''}`;
   $('dActions').innerHTML=`
     <button class="btn primary${fav?' on':''}" type="button" data-act="fav">${STAR}${fav?'已收藏':'收藏'}</button>
-    <button class="btn" type="button" data-act="copy">複製代碼</button>
-    <button class="btn" type="button" data-act="share">分享</button>
+    <button class="btn${cmp.includes(cmpKey(x))?' on':''}" type="button" data-act="cmp">${cmp.includes(cmpKey(x))?'取消比較':'加入比較'}</button>
+    <button class="btn" type="button" data-act="print" id="dPrint" title="列印或存成 PDF">列印<span class="wonly">／存成 PDF</span></button>
     <span class="mwrap"><button class="btn" type="button" data-act="more" aria-haspopup="true">更多</button>
       <span class="menu up" id="dMenu" hidden>
-        <button class="btn" type="button" data-act="cmp">${cmp.includes(cmpKey(x))?'從比較籃移除':'加入比較籃'}</button>
-        <button class="btn" type="button" data-act="print" id="dPrint">列印／存成 PDF</button>
+        <button class="btn" type="button" data-act="copy">複製代碼</button>
+        <button class="btn" type="button" data-act="share">分享</button>
       </span></span>`;
   $('dlg').dataset.i=i;$('dBody').scrollTop=0;
   markSel(i);showDetail();
@@ -1425,7 +1429,7 @@ function showAbout(){
   const d=document.documentElement;
   const info=k=>{const S=SETS[k],v=lastV&&(k==='pay'?lastV:lastV[k]);const f=S?S.db.meta.fetchedAt:v&&v.fetchedAt,c=S?S.db.meta.count:v&&v.count;
     return f?esc(fmtDate(f))+(c?'・'+c.toLocaleString()+' 筆':''):'尚未載入';};
-  $('aTitle').textContent='關於這個 APP';
+  $('aTitle').textContent='關於這個工具';
   $('aBody').innerHTML=`<div class="actions" style="padding:0 0 .7rem;border:0"><button class="btn primary" type="button" id="guideBtn">使用說明</button></div>
     <div class="sec">資料</div>
     <div class="card">
@@ -1433,7 +1437,6 @@ function showAbout(){
       ${DATA_KINDS.map(k=>`<div class="row"><dt>${KINDS[k].label}資料</dt><dd>${info(k)}</dd></div>`).join('')}
       <div class="row"><dt>範圍</dt><dd>目前給付中的項目</dd></div>
     </div>
-    <p>這不是健保署官方 APP。資料是某一天抓下來的副本（每月自動更新一次），健保署調整後要等資料更新才會反映，申報請以健保署公告為準。</p>
     <div class="actions" style="padding:.2rem 0 .3rem;border:0"><button class="btn" type="button" id="chk">檢查資料更新</button></div>
     <div class="sec">我的收藏</div>
     <div class="memo">收藏、分組、註記、常用組合和最近查看只存在這台裝置。換裝置時先「備份」，到另一台再「還原」（還原是合併，不會刪掉原有的）。「分享收藏」會產生連結和 QR Code 給同事，不含你的註記。</div>
@@ -1933,7 +1936,7 @@ function showGuide(){
 藥品：給付規定章節可以點，會開健保署的 PDF；下面有「同分組的其他品項」由低到高比價，以及「同成分」列出不分劑型規格的所有品項。
 特材：給付規定代碼可以點，會開健保署的頁面；內文也直接列在下面。
 備註裡出現的其他代碼可以直接點過去。
-下方「更多」可以列印／存成 PDF、加入比較籃。
+下方有「加入比較」和「列印」（可存成 PDF）；「更多」裡是複製代碼、分享。
 手機上在明細頁左右滑，可以直接看清單裡的上一筆、下一筆。</div>
     <h3>5. 收藏、分組、註記</h3>
     <div class="memo">清單每張卡片右上角的星號點一下就收藏，明細下方也有「收藏」。收藏後可以寫「我的註記」，也可以放進自己取名的分組（例如：骨科常用）。
