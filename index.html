@@ -544,6 +544,12 @@ html.fold header .wrap,html.fold main.wrap{padding-left:.9rem;padding-right:.7re
 html.desk .chips{margin-right:-.9rem;padding-right:.9rem}
 html.fold .chips{margin-left:-.9rem;padding-left:.9rem;margin-right:-.7rem;padding-right:.7rem}
 html.fold #dlg .sheet-head,html.fold #dlg .sheet-body,html.fold #dlg .actions{padding-left:1rem;padding-right:1rem}
+/* 摺疊機實機（2026-12-04）：整頁被瀏覽器縮成非整數倍率時，固定在上方的標題區（獨立的一層）下緣與右緣各多出一條深色細線，
+   那個位置沒有任何元素，是那一層的邊緣畫出來的。兩個對策：
+   1. 右緣：右邊的明細面板往左多蓋 2px，並疊在標題區上面，把標題區的右緣蓋住（面板自己的左緣沒有這個問題）。
+   2. 下緣：標題區往下多留 4px 透明的範圍（底色只畫到原本的高度），讓看得到的底色邊緣不再是那一層的邊緣。 */
+html.desk #dlg{inset:0 0 0 calc(var(--gut) + var(--lw) - 2px);z-index:6}
+header{padding-bottom:4px;margin-bottom:-4px;background-clip:content-box}
 /* 電腦（不含摺疊機展開）：明細下方四個按鈕平均撐滿整列，左右和上面的卡片對齊，右邊不留空白 */
 html.desk:not(.fold) #dlg .actions .btn{max-width:none}
 html.desk:not(.fold) #dlg .actions .mwrap{flex:1}
@@ -746,7 +752,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='58';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
+const APP_VER='59';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
 const APP_SHOW=String(+APP_VER-49);     /* 給使用者看的版本：內部 50 = v1、51 = v2、52 = v3…（使用者 2026-12-04 指定），畫面只顯示這個 */
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
