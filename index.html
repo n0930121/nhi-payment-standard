@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>健保項目查詢</title>
+<title>三總基隆分院專屬工具</title>
 <meta name="description" content="健保支付標準、藥品、特材離線查詢（非官方）">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -31,7 +31,8 @@
       d.style.fontSize=(16*k)+'px';
       var w=lw>=640&&lw/(16*k)>=36&&lh/(16*k)>=30;d.classList.toggle('wide',w);
       /* 電腦螢幕（寬度夠放「側欄＋明細」）另外排版；摺疊機展開、平板直放不算 */
-      d.classList.toggle('desk',w&&lw/(16*k)>=62);
+      /* 寬螢幕一律用電腦的排法（左側欄＋右邊明細到頂）；比較窄的（摺疊機展開、平板直放）另外標 fold，側欄改用比例寬度 */
+      d.classList.toggle('desk',w);d.classList.toggle('fold',w&&lw/(16*k)<62);
     }catch(e){}
     rec();
   }
@@ -306,7 +307,7 @@ dialog,.sheet-body{outline:none}
 /* ---------- 電腦螢幕（html.desk）：左邊固定寬度的側欄（標題、搜尋、清單），右邊明細從最上面開始；超寬螢幕整體置中。
    手機、摺疊機展開、平板直放不會套到這一段 ---------- */
 /* 側欄寬度隨螢幕略為加寬；明細內容最寬 72rem，一般的大螢幕幾乎填滿，只有超寬螢幕才會兩側留白 */
-html.desk{--lw:clamp(31rem,30vw,37rem);--gut:max(0rem,calc((100vw - 112rem)/2))}
+html.desk{--lw:clamp(min(31rem,44vw),30vw,37rem);--gut:max(0rem,calc((100vw - 112rem)/2))}
 html.desk header{width:var(--lw);margin-left:var(--gut)}
 html.desk header .wrap{padding-left:1.25rem;padding-right:.9rem}
 html.desk main.wrap{width:var(--lw);margin-left:var(--gut);padding-left:1.25rem;padding-right:.9rem}
@@ -521,6 +522,10 @@ html[data-mode=dark] .hstat.w{color:var(--warn)}
 .menu{border-radius:.7rem}
 .clink{border-radius:.3rem}
 html.desk #dlg{background:var(--bg)}
+/* 摺疊機展開、平板直放：側欄窄，分類按鈕維持一列左右滑，不換行 */
+html.fold .chips{flex-wrap:nowrap;overflow-x:auto;row-gap:0}
+html.fold header .wrap,html.fold main.wrap{padding-left:.9rem;padding-right:.7rem}
+html.fold #dlg .sheet-head,html.fold #dlg .sheet-body,html.fold #dlg .actions{padding-left:1rem;padding-right:1rem}
 /* 寬螢幕右邊的明細面板：下方按鈕列不要另外的底色，和面板同色 */
 html.wide #dlg .actions{background:var(--bg);border-top:0}
 html.desk #dlg .actions{background:none}
@@ -719,7 +724,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='52';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
+const APP_VER='53';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
 const APP_SHOW=String(+APP_VER-49);     /* 給使用者看的版本：內部 50 = v1、51 = v2、52 = v3…（使用者 2026-12-04 指定），畫面只顯示這個 */
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
