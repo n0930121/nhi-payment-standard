@@ -529,6 +529,10 @@ html.fold header .wrap,html.fold main.wrap{padding-left:.9rem;padding-right:.7re
 html.desk .chips{margin-right:-.9rem;padding-right:.9rem}
 html.fold .chips{margin-left:-.9rem;padding-left:.9rem;margin-right:-.7rem;padding-right:.7rem}
 html.fold #dlg .sheet-head,html.fold #dlg .sheet-body,html.fold #dlg .actions{padding-left:1rem;padding-right:1rem}
+/* 電腦（不含摺疊機展開）：明細下方四個按鈕平均撐滿整列，左右和上面的卡片對齊，右邊不留空白 */
+html.desk:not(.fold) #dlg .actions .btn{max-width:none}
+html.desk:not(.fold) #dlg .actions .mwrap{flex:1}
+html.desk:not(.fold) #dlg .actions .mwrap>.btn{width:100%}
 /* 寬螢幕右邊的明細面板：下方按鈕列不要另外的底色，和面板同色 */
 html.wide #dlg .actions{background:var(--bg);border-top:0}
 html.desk #dlg .actions{background:none}
@@ -727,7 +731,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='56';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
+const APP_VER='57';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
 const APP_SHOW=String(+APP_VER-49);     /* 給使用者看的版本：內部 50 = v1、51 = v2、52 = v3…（使用者 2026-12-04 指定），畫面只顯示這個 */
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
@@ -1134,6 +1138,36 @@ function memoList(text,self){
   const head=text.slice(0,cuts[0][0]).trim();
   return (head?linkify(head,self)+'\n':'')+'<ol class="mlist">'+cuts.map((c,i)=>'<li>'+linkify(text.slice(c[1],i+1<cuts.length?cuts[i+1][0]:text.length).trim(),self)+'</li>').join('')+'</ol>';
 }
+/* 診斷用：列出標題區下緣、右緣附近「可能畫出線」的東西（框線、外框、陰影、很細的元素、底色不同的元素）。
+   摺疊機展開↔收合後出現細線的問題在模擬環境重現不出來，靠實機貼回這份清單判斷是誰畫的。只在「複製診斷資訊」時執行。 */
+function lineScan(){
+  try{
+    const R=e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.width,r.height].map(v=>Math.round(v*100)/100)};
+    const nm=e=>e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+(typeof e.className==='string'&&e.className?'.'+e.className.trim().split(/\s+/).slice(0,3).join('.'):'');
+    const d=document.documentElement,h=document.querySelector('header'),H=h.getBoundingClientRect(),dl=$('dlg'),vv=window.visualViewport;
+    const cs=e=>getComputedStyle(e);
+    const out=['線條掃描：html.'+(d.className||'(無)')+' k='+d.dataset.k+' mode='+d.dataset.mode+' 倍率='+devicePixelRatio+' 縮放='+(vv?vv.scale:'?')+' 捲動='+Math.round(scrollY)+' 根字級='+cs(d).fontSize,
+      'header '+R(h)+' pos='+cs(h).position+' bg='+cs(h).backgroundColor+' 框='+cs(h).borderBottomWidth+'/'+cs(h).borderRightWidth+' 外框='+cs(h).outlineStyle+' 影='+cs(h).boxShadow.slice(0,40)+' transform='+cs(h).transform+' will='+cs(h).willChange,
+      '.hd '+R(document.querySelector('.hd'))+' | main '+R(document.querySelector('main'))+' bg='+cs(document.querySelector('main')).backgroundColor+' | body bg='+cs(document.body).backgroundColor+' | html bg='+cs(d).backgroundColor,
+      'dlg open='+dl.open+' modal='+dl.matches(':modal')+' '+R(dl)+' pos='+cs(dl).position+' z='+cs(dl).zIndex+' 左框='+cs(dl).borderLeftWidth+' '+cs(dl).borderLeftColor+' bg='+cs(dl).backgroundColor];
+    const near=(a,b)=>Math.abs(a-b)<=3,rows=[];
+    for(const e of document.querySelectorAll('body *')){
+      if(e.closest('#about,#look,#multi,#printArea,script,style'))continue;
+      const r=e.getBoundingClientRect();if(!r.width&&!r.height)continue;
+      const c=cs(e);if(c.display==='none'||c.visibility==='hidden')continue;
+      const hEdge=(near(r.top,H.bottom)||near(r.bottom,H.bottom))&&r.right>H.left+20&&r.left<H.right-20;
+      const vEdge=(near(r.left,H.right)||near(r.right,H.right))&&r.bottom>H.top+20&&r.top<H.bottom+200;
+      if(!hEdge&&!vEdge)continue;
+      const bw=[c.borderTopWidth,c.borderRightWidth,c.borderBottomWidth,c.borderLeftWidth].map(parseFloat);
+      const draws=bw.some(v=>v>0)||c.outlineStyle!=='none'||c.boxShadow!=='none'||r.height<=2||r.width<=2;
+      const bg=c.backgroundColor;const hasBg=bg&&bg!=='rgba(0, 0, 0, 0)'&&bg!=='transparent';
+      if(!draws&&!hasBg)continue;
+      rows.push((draws?'★':'　')+nm(e)+' '+R(e)+(hEdge?' 橫':'')+(vEdge?' 直':'')+' 框='+bw.join('/')+(bw.some(v=>v>0)?' '+c.borderBottomColor:'')+(c.outlineStyle!=='none'?' 外框='+c.outlineWidth+' '+c.outlineColor:'')+(c.boxShadow!=='none'?' 影='+c.boxShadow.slice(0,50):'')+(hasBg?' bg='+bg:'')+' pos='+c.position+(c.zIndex!=='auto'?' z='+c.zIndex:'')+(c.opacity!=='1'?' op='+c.opacity:''));
+      if(rows.length>=30)break;
+    }
+    return out.concat(rows.length?rows:['（邊緣附近沒有找到會畫線或有底色的元素）']).join('\n');
+  }catch(e){return '線條掃描失敗：'+(e&&e.message)}
+}
 function openItem(i,opt){
   opt=opt||{};
   const x=items[i];if(!x)return;
@@ -1513,7 +1547,7 @@ iPhone（Safari）：下方分享鈕 →「加入主畫面」。
   if($('instNow'))$('instNow').onclick=doInstall;
   $('diagCopy').onclick=async()=>{
     const L=window.__fitlog?window.__fitlog():{cur:'',prev:''};
-    const t=[...document.querySelectorAll('#aBody .diag')].map(e=>e.textContent).join('\n')+'\n程式版本 '+APP_VER+'（v'+APP_SHOW+'）\n欄位：版面寬,內寬,內高,螢幕寬,螢幕高,外框寬,外框高,倍率,縮放,可視寬,字級,可見\n這次：'+L.cur+'\n上次：'+L.prev;
+    const t=[...document.querySelectorAll('#aBody .diag')].map(e=>e.textContent).join('\n')+'\n程式版本 '+APP_VER+'（v'+APP_SHOW+'）\n欄位：版面寬,內寬,內高,螢幕寬,螢幕高,外框寬,外框高,倍率,縮放,可視寬,字級,可見\n這次：'+L.cur+'\n上次：'+L.prev+'\n'+lineScan();
     if(await copyText(t))toast('已複製，請貼給 AI 模型');
     else{const ta=document.createElement('textarea');ta.value=t;ta.readOnly=true;ta.style.cssText='width:100%;height:10rem;font-size:.75rem';$('diagCopy').parentNode.after(ta);ta.select();toast('無法自動複製，請長按下面文字全選複製')}
   };
