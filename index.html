@@ -522,7 +522,12 @@ html[data-mode=dark] .hstat.w{color:var(--warn)}
 .clink{border-radius:.3rem}
 html.desk #dlg{background:var(--bg)}
 html.desk #dlg .actions{background:none}
-@media (prefers-reduced-motion: reduce){.hd,.logo{transition:none}}
+.foldbtn{display:inline-flex;align-items:center;gap:.3rem;background:none;border:0;padding:.35rem .5rem .35rem .1rem;margin:-.35rem 0 -.35rem -.1rem;color:var(--sub);border-radius:.4rem;cursor:pointer}
+.foldbtn svg{width:1rem;height:1rem;transition:transform .15s}
+.foldbtn[aria-expanded="true"] svg{transform:rotate(90deg)}
+.foldbtn .sec{margin:0}
+.fcnt{font-size:.72rem;font-weight:600;background:var(--line);color:var(--ink);border-radius:.6rem;padding:0 .45rem;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion: reduce){.hd,.logo,.foldbtn svg{transition:none}}
 /* 列印：只印「列印區」，一律白底黑字 */
 #printArea{display:none}
 @media print{
@@ -712,7 +717,8 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='50';
+const APP_VER='51';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
+const APP_SHOW=String(+APP_VER-49);     /* 給使用者看的版本：內部 50 = v1、51 = v2、52 = v3…（使用者 2026-12-04 指定），畫面只顯示這個 */
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
@@ -982,7 +988,8 @@ function run(keep){
   $('expBtn').hidden=!out.length;/* 目前篩選出來的清單都可以匯出 */
   run.toks=toks;renderHome(toks);more();
   window.scrollTo(0,0);
-  if(isWide()&&!keep){const f=homeFirst||out[0];if(f)openItem(f.i);else clearDetail()}
+  /* 寬螢幕右邊顯示哪一筆：首頁有展開的最近／收藏就用第一筆；首頁畫面下已經開著某一筆（例如從連結開的）就留著；否則清單第一筆 */
+  if(isWide()&&!keep){const cur=$('dlg').dataset.i,stay=!$('home').hidden&&cur!==''&&cur!=null&&items[+cur]?items[+cur]:null;const f=homeFirst||stay||out[0];if(f)openItem(f.i,stay&&f===stay?{keepStack:true}:undefined);else clearDetail()}
 }
 
 function hl(text,toks){
@@ -1033,6 +1040,7 @@ function card(x,toks){
 }
 /* 沒輸入關鍵字、篩選在「全部」時，先顯示最近查看與收藏 */
 let homeFirst=null;
+let homeFold=store.get('nhi.homeFold',{});if(!homeFold||typeof homeFold!=='object')homeFold={};
 function renderHome(toks){
   const h=$('home');homeFirst=null;
   if(st.part==='△'&&!toks.length){h.innerHTML=chgSummary();h.hidden=false;return}
@@ -1042,11 +1050,16 @@ function renderHome(toks){
   if(!store.get('nhi.guideSeen',false))html+='<div class="chgbar"><span>第一次用？這裡有功能總覽。</span><button class="tbtn" type="button" data-guide>使用說明</button><button class="tbtn" type="button" data-guidex>不用了</button></div>';
   const cbs=combos.map((c,n)=>[c,n]).filter(([c])=>kind==='all'||c.k===kind);
   if(cbs.length)html+=`<div class="sec-row"><span class="sec">常用組合</span></div><div class="chips" style="flex-wrap:wrap;overflow:visible;margin:0 0 .6rem;padding:0;row-gap:.4rem">${cbs.map(([c,n])=>`<button class="chip sm" type="button" data-combo="${n}">${esc(c.n)}</button>`).join('')}</div>`;
-  if(rec.length)html+=`<div class="sec-row"><span class="sec">最近查看</span>${rec.length>4?`<button class="tbtn" type="button" data-goto="◷">全部 ${rec.length} 筆</button>`:''}</div><div class="list">${rec.slice(0,4).map(x=>card(x,[])).join('')}</div>`;
-  if(fav.length)html+=`<div class="sec-row"><span class="sec">我的收藏</span>${fav.length>6?`<button class="tbtn" type="button" data-goto="★">全部 ${fav.length} 筆</button>`:''}</div><div class="list">${fav.slice(0,6).map(x=>card(x,[])).join('')}</div>`;
+  /* 最近查看、我的收藏可以收合，預設都收起來（展開時和下面的「全部項目」容易看混） */
+  const rf=homeFold.rec!==false;
+  if(rec.length)html+=`<div class="sec-row"><button class="foldbtn" type="button" data-fold="rec" aria-expanded="${!rf}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span class="sec">最近查看</span><span class="fcnt">${rec.length}</span></button>${!rf&&rec.length>4?`<button class="tbtn" type="button" data-goto="◷">全部 ${rec.length} 筆</button>`:''}</div>${rf?'':`<div class="list">${rec.slice(0,4).map(x=>card(x,[])).join('')}</div>`}`;
+  const ff=homeFold.fav!==false;
+  if(fav.length)html+=`<div class="sec-row"><button class="foldbtn" type="button" data-fold="fav" aria-expanded="${!ff}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span class="sec">我的收藏</span><span class="fcnt">${fav.length}</span></button>${!ff&&fav.length>6?`<button class="tbtn" type="button" data-goto="★">全部 ${fav.length} 筆</button>`:''}</div>${ff?'':`<div class="list">${fav.slice(0,6).map(x=>card(x,[])).join('')}</div>`}`;
   if(!html)html='<div class="memo" style="margin-bottom:.6rem">輸入代碼或名稱開始查詢。\n點開過的項目和你收藏的項目，之後會顯示在這裡。</div>';
   html+='<div class="sec-row"><span class="sec">全部項目</span></div>';
-  h.innerHTML=html;h.hidden=false;homeFirst=rec[0]||fav[0]||null;
+  h.innerHTML=html;h.hidden=false;
+  /* 寬螢幕右邊預設顯示的那一筆：只從有展開的段落挑，都收起來就交給清單第一筆（不然右邊顯示的項目在左邊找不到） */
+  homeFirst=(!rf&&rec[0])||(!ff&&fav[0])||null;
 }
 /* 「異動」清單上方的說明：這次更新是哪一天到哪一天、各有幾筆，以及已刪除的項目（刪掉的已不在清單裡，只能列在這裡） */
 function chgSummary(){
@@ -1464,7 +1477,7 @@ function showAbout(){
   $('aBody').innerHTML=`<div class="actions" style="padding:0 0 .7rem;border:0"><button class="btn primary" type="button" id="guideBtn">使用說明</button></div>
     <div class="sec">資料</div>
     <div class="card">
-      <div class="row"><dt>程式版本</dt><dd>第 ${APP_VER} 版</dd></div>
+      <div class="row"><dt>程式版本</dt><dd>v${APP_SHOW}</dd></div>
       ${DATA_KINDS.map(k=>`<div class="row"><dt>${KINDS[k].label}資料</dt><dd>${info(k)}</dd></div>`).join('')}
       <div class="row"><dt>範圍</dt><dd>目前給付中的項目</dd></div>
     </div>
@@ -1490,7 +1503,7 @@ iPhone（Safari）：下方分享鈕 →「加入主畫面」。
   if($('instNow'))$('instNow').onclick=doInstall;
   $('diagCopy').onclick=async()=>{
     const L=window.__fitlog?window.__fitlog():{cur:'',prev:''};
-    const t=[...document.querySelectorAll('#aBody .diag')].map(e=>e.textContent).join('\n')+'\n程式版本 '+APP_VER+'\n欄位：版面寬,內寬,內高,螢幕寬,螢幕高,外框寬,外框高,倍率,縮放,可視寬,字級,可見\n這次：'+L.cur+'\n上次：'+L.prev;
+    const t=[...document.querySelectorAll('#aBody .diag')].map(e=>e.textContent).join('\n')+'\n程式版本 '+APP_VER+'（v'+APP_SHOW+'）\n欄位：版面寬,內寬,內高,螢幕寬,螢幕高,外框寬,外框高,倍率,縮放,可視寬,字級,可見\n這次：'+L.cur+'\n上次：'+L.prev;
     if(await copyText(t))toast('已複製，請貼給 AI 模型');
     else{const ta=document.createElement('textarea');ta.value=t;ta.readOnly=true;ta.style.cssText='width:100%;height:10rem;font-size:.75rem';$('diagCopy').parentNode.after(ta);ta.select();toast('無法自動複製，請長按下面文字全選複製')}
   };
@@ -1521,6 +1534,8 @@ $('chips2').addEventListener('click',e=>{
 $('sort').addEventListener('change',e=>{st.sort=e.target.value;run()});
 $('memo').addEventListener('change',e=>{st.memo=e.target.checked;syncMore();run()});
 document.querySelector('main').addEventListener('click',async e=>{
+  const fo=e.target.closest('[data-fold]');
+  if(fo){const k=fo.dataset.fold;homeFold[k]=fo.getAttribute('aria-expanded')==='true';store.set('nhi.homeFold',homeFold);renderHome([]);return}
   const g=e.target.closest('[data-goto]');
   if(g){const c=document.querySelector('.chip[data-part="'+g.dataset.goto+'"]');if(c)c.click();return}
   const c=e.target.closest('.item [data-copy]');
