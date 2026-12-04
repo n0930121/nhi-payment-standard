@@ -554,6 +554,7 @@ html.wide .item{scroll-margin-top:calc(var(--hh,10rem) + .5rem)}
         <option value="">依代碼</option>
         <option value="desc">點數高→低</option>
         <option value="asc">點數低→高</option>
+        <option value="end">停止日期近→遠</option>
       </select>
       <button class="tbtn" type="button" id="fBtn" aria-pressed="false">篩選</button>
       <span class="mwrap" id="moreBox"><button class="tbtn" type="button" id="moreBtn" aria-haspopup="true" aria-expanded="false">更多</button>
@@ -679,7 +680,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='41';
+const APP_VER='42';
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
 let favs=new Set(store.get('nhi.favs',[]));
@@ -928,7 +929,10 @@ function run(keep){
       return true;
     });
   }
-  if(st.sort){const k=st.sort==='asc'?1:-1;/* 點數或價格 */out=out.slice().sort((a,b)=>k*(a.pts-b.pts)||a.i-b.i)}
+  /* 依停止日期：有停止日期的排前面、越快到期越前面；沒有停止日期的排後面。在「將停止」裡沒另外選排序時，也自動這樣排 */
+  const endKey=x=>x.ending?rocNum(x.end):Infinity;
+  if(st.sort==='end'||(st.part==='⌛'&&!st.sort))out=out.slice().sort((a,b)=>endKey(a)-endKey(b)||a.i-b.i);
+  else if(st.sort){const k=st.sort==='asc'?1:-1;/* 點數或價格 */out=out.slice().sort((a,b)=>k*(a.pts-b.pts)||a.i-b.i)}
   else if(toks.length&&st.part!=='◷'){
     const t0=toks[0];
     const rank=x=>x.ncode===t0?0:x.ncode.startsWith(t0)?1:x.ncode.includes(t0)?2:3;
@@ -1919,7 +1923,7 @@ function showGuide(){
     <h3>3. 縮小範圍</h3>
     <div class="memo">搜尋框下面有兩列按鈕，可以和關鍵字一起用：上面一列是狀態，下面一列是分類。
 <b>收藏</b>、<b>最近</b>：你收藏的、最近看過的。
-<b>新生效</b>：尚未生效或生效未滿 90 天。<b>將停止</b>：有停止日期。<b>異動</b>：每月更新後新增或調整的（有異動時才出現）。
+<b>新生效</b>：尚未生效或生效未滿 90 天。<b>將停止</b>：有停止日期，會自動依停止日期由近到遠排（排序選單裡也有「停止日期近→遠」）。<b>異動</b>：每月更新後新增或調整的（有異動時才出現）。
 藥品可以按「改依 ATC 分類」切換分類方式。
 「篩選」可以限定點數或價格範圍；藥品可再選藥商、單複方、藥品分類；特材可再選藥商、廠牌。
 同時用了好幾個條件時，清單上方會列出目前的條件，每一個都可以按 ✕ 單獨取消，或「全部清除」。
