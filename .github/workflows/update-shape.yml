@@ -1,4 +1,4 @@
-name: 每週更新藥品外觀
+name: 每週更新食藥署資料（藥品外觀、適應症）
 
 on:
   schedule:
@@ -20,12 +20,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: 重抓食藥署藥品外觀資料
+        id: shape
+        continue-on-error: true
         run: python3 tools/update_shape.py
+      - name: 重抓食藥署藥品許可證資料（適應症、管制藥品級別）
+        id: lic
+        continue-on-error: true
+        run: python3 tools/update_license.py
       - name: 提交更新
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add shape.json version.json 2>/dev/null || true
+          git add lic.json 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "沒有變動"
           else
@@ -33,3 +40,6 @@ jobs:
             git pull --rebase
             git push
           fi
+      - name: 有任何一種資料沒更新成功就標示失敗
+        if: steps.shape.outcome == 'failure' || steps.lic.outcome == 'failure'
+        run: exit 1
