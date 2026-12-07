@@ -431,7 +431,7 @@ html.wide .wonly{display:inline}
 .cshape{width:5.5rem;height:5.5rem;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:.6rem;display:block;margin-bottom:.35rem}
 /* 內部第 67 版：管制藥品級別的標籤（明細最上面，接在給付狀態後面） */
 #dCtl:not(:empty){margin-left:.5rem}
-/* 內部第 64 版：藥品明細的「藥品外觀」（食藥署資料） */
+/* 內部第 64 版：藥品明細的「藥品外觀」（官方資料） */
 .shape{background:var(--surface);border-radius:1.25rem;padding:1rem 1.15rem}
 .shimgs{display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:.85rem}
 .shimg{border:1px solid var(--line);background:#fff;border-radius:.8rem;padding:0;overflow:hidden;cursor:zoom-in;width:8.5rem;height:8.5rem;flex:none}
@@ -784,7 +784,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='70';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
+const APP_VER='71';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
 const APP_SHOW=String(+APP_VER-49);     /* 給使用者看的版本：內部 50 = v1、51 = v2、52 = v3…（使用者 2026-12-04 指定），畫面只顯示這個 */
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
@@ -813,7 +813,7 @@ function addRecent(code){recents=[code,...recents.filter(c=>c!==code)].slice(0,2
 const st={q:'',part:'',chap:'',sort:'',memo:false,ingr:'',f:{min:'',max:'',firm:'',fac:'',mix:'',cls:''}};
 /* ---------- 三種資料：支付標準、藥品、特材。各自一個資料檔，切換時才載入 ---------- */
 const KINDS={
-  pay:{label:'支付標準',file:'data.json',unit:'點',lbl:'支付點數',sortLbl:'點數',ph:'輸入代碼或名稱',src:'https://info.nhi.gov.tw/INAE5000/INAE5001S01',srcName:'健保署支付標準查詢',other:'其他'},
+  pay:{label:'支付標準',file:'data.json',unit:'點',lbl:'支付點數',sortLbl:'點數',ph:'輸入代碼或名稱',src:'https://info.nhi.gov.tw/INAE5000/INAE5001S01',srcName:'支付標準查詢',other:'其他'},
   drug:{label:'藥品',file:'drug.json',unit:'元',lbl:'支付價',sortLbl:'價格',ph:'輸入藥品代碼、名稱或成分',src:'https://info.nhi.gov.tw/INAE3000/INAE3000S01',srcName:'健保用藥品項查詢',other:'其他劑型'},
   mat:{label:'特材',file:'mat.json',unit:'點',lbl:'支付點數',sortLbl:'點數',ph:'輸入特材代碼、品名或許可證字號',src:'https://info.nhi.gov.tw/INAE2000/INAE2000S01',srcName:'健保特殊材料品項查詢',other:'其他'},
   /* 綜合：不是另一份資料，而是把上面三種接在一起找 */
@@ -843,7 +843,7 @@ function todayRoc(){const d=new Date();return (d.getFullYear()-1911)*10000+(d.ge
 function fmtDate(iso){const d=new Date(iso);if(isNaN(d))return '';
   return (d.getFullYear()-1911)+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0')}
 
-/* 分類：依健保署支付標準表各檔案的名稱（第二部西醫再依章節檔分為 11 類）。
+/* 分類：依官方支付標準表各檔案的名稱（第二部西醫再依章節檔分為 11 類）。
    key 是資料裡「所屬章節」的開頭，值是 [大類, 細類]。 */
 const CATS=[
   ['第二部第一章','西醫','基本診療'],
@@ -1193,13 +1193,13 @@ function markSel(i){
   if(!isWide())return;
   const el=document.querySelector('.item[data-i="'+i+'"]');if(el)el.classList.add('sel');
 }
-/* 藥品的給付規定章節：健保署有提供 PDF 的章節做成連結（要有網路，會開健保署的檔案） */
+/* 藥品的給付規定章節：官方有提供 PDF 的章節做成連結（要有網路，會開官方的檔案） */
 function ruleRow(x){
   if(!x.rules)return '';
   const cs=x.rules.split(',').map(t=>t.trim()),fs=(x.files||'').split(',');
   const html=cs.map((c,n)=>c?(fs[n]?`<a href="https://info.nhi.gov.tw/api/INAE3000/INAE3000S01/getPDF?DurgFileName=${encodeURIComponent(fs[n])}" target="_blank" rel="noopener">${esc(c)}</a>`:esc(c)):'').filter(Boolean).join('、');
   const any=fs.some(Boolean);
-  return `<div class="row long"><dt>給付規定章節${any?'（點章節開啟健保署的 PDF，需要網路）':''}</dt><dd>${html}</dd></div>`;
+  return `<div class="row long"><dt>給付規定章節${any?'（點章節開啟給付規定的 PDF，需要網路）':''}</dt><dd>${html}</dd></div>`;
 }
 /* 備註裡出現的代碼變成可以點的連結 */
 function linkify(text,self){
@@ -1246,7 +1246,7 @@ function lineScan(){
     return out.concat(rows.length?rows:['（邊緣附近沒有找到會畫線或有底色的元素）']).join('\n');
   }catch(e){return '線條掃描失敗：'+(e&&e.message)}
 }
-/* 藥品外觀（食藥署藥品外觀資料集，shape.json）：用健保代碼對許可證字號。
+/* 藥品外觀（官方藥品外觀資料集，shape.json）：用健保代碼對許可證字號。
    代碼第一個字母是許可證類別；開頭一個字母時第 2～7 碼是號碼，開頭兩個字母時第 3～7 碼前面補 0 */
 let SHAPE=null,shapeLoading=null;
 /* 只看前面的許可證號碼是不是數字；代碼最後三碼可能帶英文字母（例如 A0079441G0），不能因此排除 */
@@ -1260,12 +1260,12 @@ function shapeHtml(x){
   const imgs=(v[10]||[]).map(id=>/^https?:/.test(id)?id:SHAPE.meta.img.replace('{id}',encodeURIComponent(id)));
   return `<div class="sec">藥品外觀</div>
     <div class="shape">
-      ${imgs.length?`<div class="shimgs">${imgs.map((u,n)=>`<button class="shimg" type="button" data-shimg aria-label="放大或縮小外觀圖片 ${n+1}"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(u)}" alt="${esc(x.name)} 外觀圖片 ${n+1}"></button>`).join('')}</div><div class="hint shoff" hidden>圖片放在食藥署網站，需要網路才看得到。</div>`:''}
+      ${imgs.length?`<div class="shimgs">${imgs.map((u,n)=>`<button class="shimg" type="button" data-shimg aria-label="放大或縮小外觀圖片 ${n+1}"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(u)}" alt="${esc(x.name)} 外觀圖片 ${n+1}"></button>`).join('')}</div><div class="hint shoff" hidden>圖片需要網路才看得到。</div>`:''}
       <dl class="shkv">${kv('形狀',v[2])}${kv('顏色',v[3])}${kv('刻痕',v[4])}${kv('外觀尺寸',v[5])}${kv('標註一',v[6])}${kv('標註二',v[7])}${kv('特殊劑型',v[8])}${kv('特殊氣味',v[9])}</dl>
-      <div class="hint">食藥署藥品外觀資料（${esc(fmtDate(SHAPE.meta.fetchedAt))}）：${esc(v[0])}　${esc(v[1])}${imgs.length?'。點圖片可放大。':''}</div>
+      <div class="hint">藥品外觀資料（${esc(fmtDate(SHAPE.meta.fetchedAt))}）：${esc(v[0])}　${esc(v[1])}${imgs.length?'。點圖片可放大。':''}</div>
     </div>`;
 }
-/* 適應症、管制藥品級別（食藥署未註銷藥品許可證資料集，lic.json）：鍵和藥品外觀相同 */
+/* 適應症、管制藥品級別（官方未註銷藥品許可證資料集，lic.json）：鍵和藥品外觀相同 */
 let LIC=null,licLoading=null;
 const LIC_CUT=260;
 function licOf(x){return LIC&&x&&x.k==='drug'&&LIC.rows[shapeKey(x.code)]||null}
@@ -1280,7 +1280,7 @@ function licHtml(x){
   const ctl=ctlOf(x);
   const ind=v[1]||'',long=ind.length>LIC_CUT;
   const br=s=>esc(s).replace(/\n/g,'<br>');
-  return `<div class="sec">食藥署許可證資料</div>
+  return `<div class="sec">許可證資料</div>
     <dl class="card lic">
       ${ctl?`<div class="row"><dt>管制藥品級別</dt><dd>${ctlTag(x)}</dd></div>`:''}
       ${ind?`<div class="row long"><dt>適應症</dt><dd><span class="lictxt">${br(long?ind.slice(0,LIC_CUT)+'…':ind)}</span>${long?' <button class="tbtn" type="button" data-licmore>顯示全部</button>':''}</dd></div>`:''}
@@ -1348,9 +1348,9 @@ function openItem(i,opt){
   const groups=[...new Set([...favs].map(c=>favGroups[c]).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
   const row=(k,v)=>v?`<div class="row${v.length>22||k.length>9?' long':''}"><dt>${k}</dt><dd>${esc(v)}</dd></div>`:'';
   const rows=xk==='drug'?row('成分名稱／含量',x.ing)+row('規格量',x.std)+row('單複方',x.mix)+row('劑型',x.dose)+row('藥品分類',x.cls)+row('藥商',x.firm)+row('ATC 代碼',x.atc?x.atc+(ATC1[x.atc.charAt(0)]?'（'+ATC1[x.atc.charAt(0)][1]+'）':''):'')+row('分類分組名稱',x.group)+ruleRow(x)+row('不適合吞服錠劑、膠囊者可用的製劑',x.oral)
-    :xk==='mat'?row('產品型號／規格',x.model)+row('單位',x.unit)+row('是否須事前審查',x.exam)+row('事前審查生效日期',x.examDate)+(x.rule?`<div class="row long"><dt>給付規定代碼（點代碼開啟健保署的給付規定頁，需要網路；內文也列在下方「給付規定」）</dt><dd><a href="https://info.nhi.gov.tw/INAE2000/INAE2000S03?memo_code=${encodeURIComponent(x.rule)}" target="_blank" rel="noopener">${esc(x.rule)}</a></dd></div>`:'')+row('許可證字號',x.applyno)+row('藥商名稱',x.firm)+row('廠牌名稱',x.factory)
+    :xk==='mat'?row('產品型號／規格',x.model)+row('單位',x.unit)+row('是否須事前審查',x.exam)+row('事前審查生效日期',x.examDate)+(x.rule?`<div class="row long"><dt>給付規定代碼（點代碼開啟給付規定頁，需要網路；內文也列在下方「給付規定」）</dt><dd><a href="https://info.nhi.gov.tw/INAE2000/INAE2000S03?memo_code=${encodeURIComponent(x.rule)}" target="_blank" rel="noopener">${esc(x.rule)}</a></dd></div>`:'')+row('許可證字號',x.applyno)+row('藥商名稱',x.firm)+row('廠牌名稱',x.factory)
     :`<div class="row"><dt>分類</dt><dd>${dotOf(x.part)} ${x.part?esc(x.part+(x.cat?'・'+x.cat:'')):'其他'}</dd></div>
-      <div class="row"><dt>所屬章節</dt><dd>${x.chap?esc(x.chap):'健保署資料未列'}</dd></div>`;
+      <div class="row"><dt>所屬章節</dt><dd>${x.chap?esc(x.chap):'資料未列'}</dd></div>`;
   const memoTitle=xk==='mat'?'給付規定':'備註';
   const memoHead=xk==='mat'&&(x.cata||x.spec)?esc([x.cata,x.spec].filter(Boolean).join('　'))+'\n\n':'';
   const WARN='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 3 19h18z"/><path d="M12 10v4M12 16.500h.01"/></svg>';
@@ -1681,7 +1681,7 @@ function showAbout(){
   const d=document.documentElement;
   const info=k=>{const S=SETS[k],v=lastV&&(k==='pay'?lastV:lastV[k]);const f=S?S.db.meta.fetchedAt:v&&v.fetchedAt,c=S?S.db.meta.count:v&&v.count;
     return f?esc(fmtDate(f))+(c?'・'+c.toLocaleString()+' 筆':''):'尚未載入';};
-  /* 食藥署的兩份附加資料：載入過用檔案裡的時間，還沒載入用 version.json 的 */
+  /* 官方的兩份附加資料：載入過用檔案裡的時間，還沒載入用 version.json 的 */
   const extra=(db,key,unit)=>{const v=lastV&&lastV[key];const f=db?db.meta.fetchedAt:v&&v.fetchedAt,c=db?db.meta.count:v&&v.count;return f?esc(fmtDate(f))+(c?'・'+c.toLocaleString()+' '+unit:''):'尚未載入'};
   $('aTitle').textContent='關於這個工具';
   $('aBody').innerHTML=`<div class="actions" style="padding:0 0 .7rem;border:0"><button class="btn primary" type="button" id="guideBtn">使用說明</button></div>
@@ -1689,8 +1689,8 @@ function showAbout(){
     <div class="card">
       <div class="row"><dt>程式版本</dt><dd>v${APP_SHOW}</dd></div>
       ${DATA_KINDS.map(k=>`<div class="row"><dt>${KINDS[k].label}資料</dt><dd>${info(k)}</dd></div>`).join('')}
-      <div class="row"><dt>藥品外觀資料（食藥署）</dt><dd>${extra(SHAPE,'shape','張許可證')}</dd></div>
-      <div class="row"><dt>適應症與管制級別（食藥署）</dt><dd>${extra(LIC,'lic','張許可證')}</dd></div>
+      <div class="row"><dt>藥品外觀資料</dt><dd>${extra(SHAPE,'shape','張許可證')}</dd></div>
+      <div class="row"><dt>適應症與管制級別</dt><dd>${extra(LIC,'lic','張許可證')}</dd></div>
       <div class="row"><dt>範圍</dt><dd>目前給付中的項目</dd></div>
     </div>
     <div class="actions" style="padding:.2rem 0 .3rem;border:0"><button class="btn" type="button" id="chk">檢查資料更新</button></div>
@@ -2033,7 +2033,7 @@ function staleCheck(){
   const old=ks.map(k=>[k,Math.floor((Date.now()-new Date(SETS[k].db.meta.fetchedAt))/864e5)]).filter(h=>h[1]>40);
   $('asof').classList.toggle('warn',old.length>0);
   if(!old.length){$('staleBar').hidden=true;return}
-  $('staleTxt').textContent=old.map(h=>KINDS[h[0]].label+'資料已經 '+h[1]+' 天沒有更新').join('；')+'。每月的自動更新可能沒有成功，點數或價格可能不是最新的，申報前請以健保署網站為準。';
+  $('staleTxt').textContent=old.map(h=>KINDS[h[0]].label+'資料已經 '+h[1]+' 天沒有更新').join('；')+'。每月的自動更新可能沒有成功，點數或價格可能不是最新的，申報前請以官方公告為準。';
   $('staleBar').hidden=false;
 }
 $('staleChk').addEventListener('click',()=>checkUpdate(true));
@@ -2116,7 +2116,7 @@ $('qhist').addEventListener('click',e=>{
 /* ---------- 列印／存成 PDF：把要印的內容複製到「列印區」，只印那一塊 ---------- */
 function printNode(title,html){
   const a=$('printArea');
-  a.innerHTML=`<div class="printhead">健保項目查詢（非官方，申報請以健保署公告為準）　${esc(title)}　資料日期 ${DB?esc(fmtDate(DB.meta.fetchedAt)):''}　列印日期 ${esc(fmtDate(new Date().toISOString()))}</div>`+html;
+  a.innerHTML=`<div class="printhead">健保項目查詢（非官方，申報請以官方公告為準）　${esc(title)}　資料日期 ${DB?esc(fmtDate(DB.meta.fetchedAt)):''}　列印日期 ${esc(fmtDate(new Date().toISOString()))}</div>`+html;
   a.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
   document.documentElement.classList.add('printing');
   const done=()=>{document.documentElement.classList.remove('printing');a.innerHTML='';window.removeEventListener('afterprint',done)};
@@ -2199,15 +2199,15 @@ function showGuide(){
     <h3>3. 縮小範圍</h3>
     <div class="memo">搜尋框下面有兩列按鈕，可以和關鍵字一起用：上面一列是狀態，下面一列是分類。
 <b>收藏</b>、<b>最近</b>：你收藏的、最近看過的。
-<b>新生效</b>：尚未生效或生效未滿 90 天。<b>將停止</b>：有停止日期，會自動依停止日期由近到遠排（排序選單裡也有「停止日期近→遠」）。<b>異動</b>：每月更新後新增或調整的（有異動時才出現）。<b>管制藥</b>（只在藥品）：列出第一到第四級管制藥品，點了之後第二列可以選級別；級別來自食藥署的許可證資料。清單上的管制藥會帶一個「第Ｘ級管制藥」標籤。「更多」裡勾「也搜尋適應症」，可以用病症（例如「失眠」）找藥。
+<b>新生效</b>：尚未生效或生效未滿 90 天。<b>將停止</b>：有停止日期，會自動依停止日期由近到遠排（排序選單裡也有「停止日期近→遠」）。<b>異動</b>：每月更新後新增或調整的（有異動時才出現）。<b>管制藥</b>（只在藥品）：列出第一到第四級管制藥品，點了之後第二列可以選級別；級別來自藥品許可證資料。清單上的管制藥會帶一個「第Ｘ級管制藥」標籤。「更多」裡勾「也搜尋適應症」，可以用病症（例如「失眠」）找藥。
 藥品可以按「改依 ATC 分類」切換分類方式。
 「篩選」可以限定點數或價格範圍；藥品可再選藥商、單複方、藥品分類；特材可再選藥商、廠牌。
 同時用了好幾個條件時，清單上方會列出目前的條件，每一個都可以按 ✕ 單獨取消，或「全部清除」。
 「更多」裡有：也搜尋備註、多筆查詢、匯出 Excel、藥品改依 ATC 分類。</div>
     <h3>4. 看明細</h3>
     <div class="memo">點任何一筆看完整內容：點數或價格、生效起迄、備註或給付規定。
-藥品：給付規定章節可以點，會開健保署的 PDF；下面有「同分組的其他品項」由低到高比價，以及「同成分」列出不分劑型規格的所有品項。
-特材：給付規定代碼可以點，會開健保署的頁面；內文也直接列在下面。
+藥品：給付規定章節可以點，會開給付規定的 PDF；下面有「同分組的其他品項」由低到高比價，以及「同成分」列出不分劑型規格的所有品項。
+特材：給付規定代碼可以點，會開給付規定的頁面；內文也直接列在下面。
 備註裡出現的其他代碼可以直接點過去。
 下方有「加入比較」和「列印」（可存成 PDF）；「更多」裡是複製代碼、分享。
 手機上在明細頁左右滑，可以直接看清單裡的上一筆、下一筆。</div>
@@ -2229,7 +2229,7 @@ function showGuide(){
     <h3>8. 電腦鍵盤</h3>
     <div class="memo"><kbd>/</kbd> 跳到搜尋框　<kbd>↑</kbd><kbd>↓</kbd> 在清單上下移動　<kbd>Esc</kbd> 清除搜尋或關閉視窗　<kbd>?</kbd> 開這份說明</div>
     <h3>9. 資料與更新</h3>
-    <div class="memo">資料是健保署網站的副本，只收目前給付中的項目，每月自動更新一次。申報請以健保署公告為準。
+    <div class="memo">資料是公開資料的副本，只收目前給付中的項目，每月自動更新一次。申報請以官方公告為準。
 第一次切到藥品或特材需要網路，之後沒有網路也能查。
 資料超過 40 天沒更新時，畫面上方會出現提醒（代表每月的自動更新可能沒成功）。
 右上角 ⓘ 是「關於」：看資料日期、檢查更新、備份與分享收藏。調色盤圖示是外觀設定：亮暗、色系、版面風格、字體大小。</div>
@@ -2292,7 +2292,7 @@ function favAlert(){
   favHits=[];
   DATA_KINDS.forEach(k=>{const c=CH[k];if(!c)return;
     favs.forEach(code=>{if(c.changed[code])favHits.push([k,code,c.changed[code].join('；'),true])});
-    c.removed.forEach(r=>{if(favs.has(r[0]))favHits.push([k,r[0],'已從健保署資料中刪除（'+r[1]+'）',false])});
+    c.removed.forEach(r=>{if(favs.has(r[0]))favHits.push([k,r[0],'已從資料中刪除（'+r[1]+'）',false])});
   });
   const key=DATA_KINDS.map(k=>CH[k]?CH[k].to:'').join('|');
   const b=$('chgBar');
@@ -2328,7 +2328,7 @@ async function loadData(){
 }
 let lastV=null;
 const verOf=(v,k)=>k==='pay'?v.fetchedAt:(v[k]&&v[k].fetchedAt);
-/* 某一種資料如果比健保署最新一次抓取的舊，就重抓並換上。回傳是否有更新 */
+/* 某一種資料如果比官方最新一次抓取的舊，就重抓並換上。回傳是否有更新 */
 async function freshen(k){
   if(!lastV||!SETS[k])return false;
   const f=verOf(lastV,k);if(!f||f===SETS[k].db.meta.fetchedAt)return false;
