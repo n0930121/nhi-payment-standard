@@ -427,6 +427,8 @@ html.wide .wonly{display:inline}
 /* 目前套用的條件 */
 .conds{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:0 0 .7rem}
 .conds .chip.sm{background:var(--pri-soft);color:var(--pri);gap:.35rem}
+/* 內部第 67 版：管制藥品級別的標籤（明細最上面，接在給付狀態後面） */
+#dCtl:not(:empty){margin-left:.5rem}
 /* 內部第 64 版：藥品明細的「藥品外觀」（食藥署資料） */
 .shape{background:var(--surface);border-radius:1.25rem;padding:1rem 1.15rem}
 .shimgs{display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:.85rem}
@@ -779,7 +781,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='66';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
+const APP_VER='67';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
 const APP_SHOW=String(+APP_VER-49);     /* 給使用者看的版本：內部 50 = v1、51 = v2、52 = v3…（使用者 2026-12-04 指定），畫面只顯示這個 */
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
@@ -1239,19 +1241,22 @@ function shapeHtml(x){
 let LIC=null,licLoading=null;
 const LIC_CUT=260;
 function licOf(x){return LIC&&x&&x.k==='drug'&&LIC.rows[shapeKey(x.code)]||null}
+/* 管制藥品級別：只認「第Ｘ級管制藥品」；用提醒色標籤，明細最上面和許可證區各一個 */
+function ctlOf(x){const v=licOf(x);return v&&/第.級管制藥品/.test(v[2])?v[2]:''}
+function ctlTag(x){const c=ctlOf(x);return c?`<span class="tag warn">${esc(c)}</span>`:''}
 function licHtml(x){
   const v=licOf(x);if(!v)return '';
-  const ctl=/第.級管制藥品/.test(v[2])?v[2]:'';
+  const ctl=ctlOf(x);
   const ind=v[1]||'',long=ind.length>LIC_CUT;
   const br=s=>esc(s).replace(/\n/g,'<br>');
   return `<div class="sec">食藥署許可證資料</div>
     <dl class="card lic">
-      ${ctl?`<div class="row"><dt>管制藥品級別</dt><dd>${esc(ctl)}</dd></div>`:''}
+      ${ctl?`<div class="row"><dt>管制藥品級別</dt><dd>${ctlTag(x)}</dd></div>`:''}
       ${ind?`<div class="row long"><dt>適應症</dt><dd><span class="lictxt">${br(long?ind.slice(0,LIC_CUT)+'…':ind)}</span>${long?' <button class="tbtn" type="button" data-licmore>顯示全部</button>':''}</dd></div>`:''}
       <div class="row long"><dt>許可證字號（資料時間 ${esc(fmtDate(LIC.meta.fetchedAt))}）</dt><dd>${esc(v[0])}</dd></div>
     </dl>`;
 }
-function licFill(){const d=$('dlg'),h=$('dLic');if(!h||d.dataset.i==='')return;const x=items[+d.dataset.i];if(x&&x.k==='drug')h.innerHTML=licHtml(x)}
+function licFill(){const d=$('dlg'),h=$('dLic');if(!h||d.dataset.i==='')return;const x=items[+d.dataset.i];if(x&&x.k==='drug'){h.innerHTML=licHtml(x);if($('dCtl'))$('dCtl').innerHTML=ctlTag(x)}}
 function loadLic(){
   if(LIC)return Promise.resolve(true);
   if(!licLoading)licLoading=fetch('lic.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(db=>{LIC=db;licFill();freshenLic().catch(()=>{});return true}).catch(()=>{licLoading=null;return false});
@@ -1311,7 +1316,7 @@ function openItem(i,opt){
     (x.ending?`<div class="callout">${WARN}<span><b>有停止日期。</b>這一段給付到 ${esc(x.end)} 為止${others.length?'，之後請看下方「同代碼的其他生效期間」':''}。</span></div>`:'');
   $('dBody').innerHTML=`${callout}
     <div class="hero k-${xk}">
-      <div class="hx"><span class="hstat${x.future||x.ending?' w':''}">${x.future?'尚未生效':x.ending?'給付至 '+esc(x.end):'給付中'}</span></div>
+      <div class="hx"><span class="hstat${x.future||x.ending?' w':''}">${x.future?'尚未生效':x.ending?'給付至 '+esc(x.end):'給付中'}</span>${xk==='drug'?`<span id="dCtl">${ctlTag(x)}</span>`:''}</div>
       <h2>${esc(x.name)}</h2>
       ${x.en?`<div class="en">${esc(x.en)}</div>`:''}
       <div class="hprice"><div><div class="lbl">${kind==='all'?KO(x).label+'・':''}${KO(x).lbl}</div><div class="big">${P(x)}<small>${U(x)}</small>${xk==='drug'?ptag(x):''}</div></div>${x.range?`<div><div class="lbl">生效起迄</div><div class="hv">${esc(x.range)}</div></div>`:''}</div>
