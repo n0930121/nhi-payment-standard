@@ -47,10 +47,14 @@ def key_of_license(lic):
 
 
 def key_of_code(code):
-    m = re.match(r"^([A-Z]{1,2})\d+$", code)
+    # 只看前面的許可證號碼是不是數字；代碼最後三碼可能帶英文字母（例如 A0079441G0）
+    m = re.match(r"^([A-Z]{1,2})", code)
     if not m or len(code) != 10:
         return None
-    return code[0] + (code[1:7] if len(m.group(1)) == 1 else "0" + code[2:7])
+    n = code[1:7] if len(m.group(1)) == 1 else code[2:7]
+    if not n.isdigit():
+        return None
+    return code[0] + (n if len(m.group(1)) == 1 else "0" + n)
 
 
 def words(t):

@@ -779,7 +779,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='64';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
+const APP_VER='65';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
 const APP_SHOW=String(+APP_VER-49);     /* 給使用者看的版本：內部 50 = v1、51 = v2、52 = v3…（使用者 2026-12-04 指定），畫面只顯示這個 */
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
@@ -1219,7 +1219,8 @@ function lineScan(){
 /* 藥品外觀（食藥署藥品外觀資料集，shape.json）：用健保代碼對許可證字號。
    代碼第一個字母是許可證類別；開頭一個字母時第 2～7 碼是號碼，開頭兩個字母時第 3～7 碼前面補 0 */
 let SHAPE=null,shapeLoading=null;
-function shapeKey(code){const m=/^([A-Z]{1,2})\d+$/.exec(code||'');if(!m||code.length!==10)return '';return code[0]+(m[1].length===1?code.slice(1,7):'0'+code.slice(2,7))}
+/* 只看前面的許可證號碼是不是數字；代碼最後三碼可能帶英文字母（例如 A0079441G0），不能因此排除 */
+function shapeKey(code){const m=/^([A-Z]{1,2})/.exec(code||'');if(!m||code.length!==10)return '';const n=m[1].length===1?code.slice(1,7):code.slice(2,7);if(!/^\d+$/.test(n))return '';return code[0]+(m[1].length===1?n:'0'+n)}
 function shapeOf(x){return SHAPE&&x&&x.k==='drug'&&SHAPE.rows[shapeKey(x.code)]||null}
 function shapeHtml(x){
   const v=shapeOf(x);if(!v)return '';
