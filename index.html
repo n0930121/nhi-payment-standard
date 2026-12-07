@@ -526,13 +526,14 @@ html[data-mode=dark] .hstat.w{color:var(--warn)}
 .hero h2{margin:.45rem 0 0;font-size:1.25rem;line-height:1.4}
 .hprice{display:flex;align-items:flex-end;gap:.4rem 1.8rem;flex-wrap:wrap;margin:.9rem -1.1rem 0;padding:.75rem 1.1rem .9rem;background:var(--kc-soft);border-top:.0625rem solid var(--line)}
 .hero .lbl{letter-spacing:0;font-size:.74rem}
-.big{color:var(--kc);font-size:2.3rem;letter-spacing:-.02em}
+/* 點數、價格的數字一律用一般文字色（清單、相鄰項目、比較表、明細大字都一樣）；種類的顏色只給代碼和小圓點 */
+.big{color:var(--ink);font-size:2.3rem;letter-spacing:-.02em}
 .hv{font-weight:600;font-variant-numeric:tabular-nums;font-size:.98rem;line-height:1.9;overflow-wrap:anywhere}
 .card,.memo,.note{border-radius:.9rem}
 .sec{font-weight:600;letter-spacing:.06em}
 .mlist{margin:0;padding-left:1.45rem}
 .mlist li{padding:.12rem 0 .12rem .1rem}
-.mlist li::marker{color:var(--kc);font-weight:700;font-variant-numeric:tabular-nums}
+.mlist li::marker{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
 .actions{background:var(--surface);gap:.45rem}
 .btn{height:2.75rem;border-radius:.65rem;box-shadow:inset 0 0 0 .0625rem var(--line)}
 .btn.primary{box-shadow:none}
@@ -758,7 +759,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='60';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
+const APP_VER='61';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
 const APP_SHOW=String(+APP_VER-49);     /* 給使用者看的版本：內部 50 = v1、51 = v2、52 = v3…（使用者 2026-12-04 指定），畫面只顯示這個 */
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
