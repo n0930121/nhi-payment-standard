@@ -383,12 +383,18 @@ html[data-mode=dark][data-k=all]{--kc:#f2b8c6;--kc-ink:#0d1b27;--kc-soft:#3a2229
 #searchBox input{border-bottom:.16rem solid var(--kc)}
 #list .item .code,#home .item .code,#dCode{background:var(--kc-soft)}
 /* 「綜合」（三類一起找）：每張卡片依自己的種類上色 */
-.item.k-pay,.hero.k-pay,.mrow.k-pay{--kc:#16557a;--kc-soft:#dce8f0}
-.item.k-drug,.hero.k-drug,.mrow.k-drug{--kc:#6d5f8f;--kc-soft:#e6e1ee}
-.item.k-mat,.hero.k-mat,.mrow.k-mat{--kc:#2f7364;--kc-soft:#dcebe6}
-html[data-mode=dark] :is(.item,.hero,.mrow).k-pay{--kc:#7fc4ec;--kc-soft:#1e3546}
-html[data-mode=dark] :is(.item,.hero,.mrow).k-drug{--kc:#c3b6e6;--kc-soft:#2e2940}
-html[data-mode=dark] :is(.item,.hero,.mrow).k-mat{--kc:#8ed6c2;--kc-soft:#1b3530}
+.item.k-pay,.hero.k-pay,.mrow.k-pay,.code.k-pay{--kc:#16557a;--kc-soft:#dce8f0}
+.item.k-drug,.hero.k-drug,.mrow.k-drug,.code.k-drug{--kc:#6d5f8f;--kc-soft:#e6e1ee}
+.item.k-mat,.hero.k-mat,.mrow.k-mat,.code.k-mat{--kc:#2f7364;--kc-soft:#dcebe6}
+html[data-mode=dark] :is(.item,.hero,.mrow,.code).k-pay{--kc:#7fc4ec;--kc-soft:#1e3546}
+html[data-mode=dark] :is(.item,.hero,.mrow,.code).k-drug{--kc:#c3b6e6;--kc-soft:#2e2940}
+html[data-mode=dark] :is(.item,.hero,.mrow,.code).k-mat{--kc:#8ed6c2;--kc-soft:#1b3530}
+/* 「綜合」裡：大面積的底色（選中的卡片、明細的價格區塊、代碼標籤的底）一律用綜合自己的顏色，不跟著每一筆的種類變，
+   否則標題區是一種顏色、色塊又是另一種顏色（暗色特別明顯）。代碼文字、小圓點、大字點數仍用各自種類的顏色。亮色、暗色同一套規則。 */
+html[data-k=all] :is(.item,.hero,.mrow,.code){--kc-soft:#f3e4e8;--pri-soft:#f3e4e8}
+html[data-mode=dark][data-k=all] :is(.item,.hero,.mrow,.code){--kc-soft:#3a2229;--pri-soft:#3a2229}
+html[data-k=all].wide .item.sel{box-shadow:inset 0 0 0 .1rem #8a4b5e}
+html[data-mode=dark][data-k=all].wide .item.sel{box-shadow:inset 0 0 0 .1rem #f2b8c6}
 /* 只在寬螢幕顯示的補充文字（手機放不下） */
 .wonly{display:none}
 html.wide .wonly{display:inline}
@@ -450,9 +456,9 @@ header{padding-top:0}
 .logo{width:1.6rem;height:1.6rem;border-radius:.42rem;background:#fff;color:var(--hd);display:grid;place-items:center;flex:none;transition:color .25s}
 .logo svg{width:1rem;height:1rem;stroke-width:3}
 /* 亮色的標題區是淺色，上面的字、按鈕用深色（--hd-ink） */
-html[data-mode=light] .logo{background:var(--hd-ink);color:var(--hd)}
-html[data-mode=light] .hd .asof.inst{background:var(--hd-ink);color:var(--hd)}
-html[data-mode=light] .search input:focus{box-shadow:0 0 0 .2rem var(--hd-btn)}
+.logo{background:var(--hd-ink);color:var(--hd)}
+.hd .asof.inst{background:var(--hd-ink);color:var(--hd)}
+.search input:focus{box-shadow:0 0 0 .2rem var(--hd-btn)}
 .hd .asof{background:var(--hd-btn);color:var(--hd-ink);border-radius:.5rem}
 .hd .asof.warn{background:var(--warn-soft);color:var(--warn)}
 .hd .asof.inst{background:#fff;color:var(--hd);font-weight:600}
@@ -752,7 +758,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='59';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
+const APP_VER='60';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
 const APP_SHOW=String(+APP_VER-49);     /* 給使用者看的版本：內部 50 = v1、51 = v2、52 = v3…（使用者 2026-12-04 指定），畫面只顯示這個 */
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
@@ -1199,7 +1205,7 @@ function openItem(i,opt){
   if(opt.user)addRecent(x.code);
   const prev=detailStack.length?items[detailStack[detailStack.length-1]]:null;
   $('dPrev').hidden=!prev;if(prev)$('dPrev').textContent='← '+prev.code;
-  $('dCode').textContent=x.code;
+  $('dCode').textContent=x.code;$('dCode').className='code k-'+(x.k||kind);
   const others=items.filter(o=>o.code===x.code&&o.i!==x.i);
   const fav=favs.has(x.code);
   /* 相鄰項目：資料順序上前後各 3 筆中，代碼前三碼相同、章節相同的。
