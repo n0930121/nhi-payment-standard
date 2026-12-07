@@ -779,7 +779,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='65';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
+const APP_VER='66';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
 const APP_SHOW=String(+APP_VER-49);     /* 給使用者看的版本：內部 50 = v1、51 = v2、52 = v3…（使用者 2026-12-04 指定），畫面只顯示這個 */
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
@@ -1235,6 +1235,35 @@ function shapeHtml(x){
       <div class="hint">食藥署藥品外觀資料（${esc(fmtDate(SHAPE.meta.fetchedAt))}）：${esc(v[0])}　${esc(v[1])}${imgs.length?'。點圖片可放大。':''}</div>
     </div>`;
 }
+/* 適應症、管制藥品級別（食藥署未註銷藥品許可證資料集，lic.json）：鍵和藥品外觀相同 */
+let LIC=null,licLoading=null;
+const LIC_CUT=260;
+function licOf(x){return LIC&&x&&x.k==='drug'&&LIC.rows[shapeKey(x.code)]||null}
+function licHtml(x){
+  const v=licOf(x);if(!v)return '';
+  const ctl=/第.級管制藥品/.test(v[2])?v[2]:'';
+  const ind=v[1]||'',long=ind.length>LIC_CUT;
+  const br=s=>esc(s).replace(/\n/g,'<br>');
+  return `<div class="sec">食藥署許可證資料</div>
+    <dl class="card lic">
+      ${ctl?`<div class="row"><dt>管制藥品級別</dt><dd>${esc(ctl)}</dd></div>`:''}
+      ${ind?`<div class="row long"><dt>適應症</dt><dd><span class="lictxt">${br(long?ind.slice(0,LIC_CUT)+'…':ind)}</span>${long?' <button class="tbtn" type="button" data-licmore>顯示全部</button>':''}</dd></div>`:''}
+      <div class="row long"><dt>許可證字號（資料時間 ${esc(fmtDate(LIC.meta.fetchedAt))}）</dt><dd>${esc(v[0])}</dd></div>
+    </dl>`;
+}
+function licFill(){const d=$('dlg'),h=$('dLic');if(!h||d.dataset.i==='')return;const x=items[+d.dataset.i];if(x&&x.k==='drug')h.innerHTML=licHtml(x)}
+function loadLic(){
+  if(LIC)return Promise.resolve(true);
+  if(!licLoading)licLoading=fetch('lic.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(db=>{LIC=db;licFill();freshenLic().catch(()=>{});return true}).catch(()=>{licLoading=null;return false});
+  return licLoading;
+}
+async function freshenLic(){
+  const f=lastV&&lastV.lic&&lastV.lic.fetchedAt;if(!f||!LIC||f===LIC.meta.fetchedAt)return false;
+  const r=await fetch('lic.json',{cache:'reload'});if(!r.ok)throw new Error('HTTP '+r.status);
+  const copy=r.clone();const db=await r.json();
+  try{if('caches' in window){const c=await caches.open('nhi-data');await c.put(new URL('lic.json',location.href).href,copy)}}catch(e){}
+  LIC=db;licFill();return true;
+}
 function shapeFill(){const d=$('dlg'),h=$('dShape');if(!h||d.dataset.i==='')return;const x=items[+d.dataset.i];if(x&&x.k==='drug')h.innerHTML=shapeHtml(x)}
 function loadShape(){
   if(SHAPE)return Promise.resolve(true);
@@ -1288,7 +1317,7 @@ function openItem(i,opt){
       <div class="hprice"><div><div class="lbl">${kind==='all'?KO(x).label+'・':''}${KO(x).lbl}</div><div class="big">${P(x)}<small>${U(x)}</small>${xk==='drug'?ptag(x):''}</div></div>${x.range?`<div><div class="lbl">生效起迄</div><div class="hv">${esc(x.range)}</div></div>`:''}</div>
     </div>
     <dl class="card">${rows}</dl>
-    ${xk==='drug'?`<div id="dShape">${shapeHtml(x)}</div>`:''}
+    ${xk==='drug'?`<div id="dLic">${licHtml(x)}</div><div id="dShape">${shapeHtml(x)}</div>`:''}
     ${xk==='drug'&&x.ingName?`<div class="sec-row"><span class="sec">同成分（不分劑型、規格）</span><button class="tbtn" type="button" data-ingr>列出 ${items.filter(o=>o.k==='drug'&&o.ingName===x.ingName).length} 項</button></div>`:''}
     ${cg?`<div class="sec">最近一次資料更新的異動（${esc(fmtDate(CH[xk].from))} → ${esc(fmtDate(CH[xk].to))}）</div><div class="memo">${cg.map(esc).join('\n')}</div>`:''}
     ${others.length?`<div class="sec">同代碼的其他生效期間</div><div class="memo">${others.map(o=>esc(o.range)+'　'+P(o)+' '+U(o)+'\n'+esc(o.name)).join('\n\n')}</div>`:''}
@@ -1323,6 +1352,7 @@ async function copyText(t){
 function refreshList(){const keep=window.scrollY;const n=shown;if(st.part==='★')fillChap();run(true);while(shown<n&&shown<result.length)more();window.scrollTo(0,keep);markSel($('dlg').dataset.i)}
 $('dBody').addEventListener('click',e=>{
   const sh=e.target.closest('[data-shimg]');if(sh){sh.classList.toggle('big');return}
+  const lm=e.target.closest('[data-licmore]');if(lm){const x=items[+$('dlg').dataset.i],v=licOf(x);if(v){lm.parentNode.querySelector('.lictxt').innerHTML=esc(v[1]).replace(/\n/g,'<br>');lm.remove()}return}
   const n=e.target.closest('[data-near]');
   if(n){openItem(+n.dataset.near,{user:true,link:true});return}
   const cur=items[+$('dlg').dataset.i];
@@ -1805,7 +1835,7 @@ function loadKind(k){
       const r=await fetch(KINDS[k].file);
       if(!r.ok)throw new Error('HTTP '+r.status);
       build(k,await r.json());
-      if(k==='drug')loadShape();
+      if(k==='drug'){loadShape();loadLic()}
       freshen(k).then(up=>{if(up&&k===kind)toast(KINDS[k].label+'資料已更新為 '+fmtDate(SETS[k].db.meta.fetchedAt))}).catch(()=>{});
       return true;
     }catch(e){
@@ -2237,7 +2267,7 @@ async function loadData(){
   await checkUpdate(false);
   loadChanges();   /* 沒網路時 checkUpdate 會提早結束，這裡再讀一次（有快取就用快取） */
   /* 其他兩種資料趁空檔先抓進離線快取，之後沒網路也能切過去查 */
-  setTimeout(()=>{DATA_KINDS.forEach(k=>{if(!SETS[k]&&!loading[k])fetch(KINDS[k].file).then(r=>r.ok&&r.arrayBuffer()).catch(()=>{})});if(!SHAPE&&!shapeLoading)fetch('shape.json').then(r=>r.ok&&r.arrayBuffer()).catch(()=>{})},4000);
+  setTimeout(()=>{DATA_KINDS.forEach(k=>{if(!SETS[k]&&!loading[k])fetch(KINDS[k].file).then(r=>r.ok&&r.arrayBuffer()).catch(()=>{})});if(!SHAPE&&!shapeLoading)fetch('shape.json').then(r=>r.ok&&r.arrayBuffer()).catch(()=>{});if(!LIC&&!licLoading)fetch('lic.json').then(r=>r.ok&&r.arrayBuffer()).catch(()=>{})},4000);
 }
 let lastV=null;
 const verOf=(v,k)=>k==='pay'?v.fetchedAt:(v[k]&&v[k].fetchedAt);
@@ -2270,6 +2300,7 @@ async function checkUpdate(manual){
     const done=[];
     for(const k of DATA_KINDS)if(SETS[k]&&await freshen(k))done.push(KINDS[k].label);
     try{if(await freshenShape())done.push('藥品外觀')}catch(e){}
+    try{if(await freshenLic())done.push('適應症')}catch(e){}
     loadChanges();
     if(done.length)toast(done.join('、')+'資料已更新');
     else if(manual)toast('已是最新資料');
