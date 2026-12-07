@@ -427,6 +427,18 @@ html.wide .wonly{display:inline}
 /* 目前套用的條件 */
 .conds{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:0 0 .7rem}
 .conds .chip.sm{background:var(--pri-soft);color:var(--pri);gap:.35rem}
+/* 內部第 64 版：藥品明細的「藥品外觀」（食藥署資料） */
+.shape{background:var(--surface);border-radius:1.25rem;padding:1rem 1.15rem}
+.shimgs{display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:.85rem}
+.shimg{border:1px solid var(--line);background:#fff;border-radius:.8rem;padding:0;overflow:hidden;cursor:zoom-in;width:8.5rem;height:8.5rem;flex:none}
+.shimg img{width:100%;height:100%;object-fit:contain;display:block}
+.shimg.big{width:100%;height:auto;max-width:34rem;cursor:zoom-out}
+.shimg.big img{height:auto}
+.shkv{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));gap:.6rem 1rem;margin:0}
+.shkv dt{font-size:.8rem;color:var(--sub)}
+.shkv dd{margin:.1rem 0 0;color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+.shape>.hint{margin:.8rem 0 0}
+.shape>.hint.shoff{margin:0 0 .8rem}
 /* 內部第 63 版：條件文字太長時截斷加「…」，✕ 一定留在畫面內 */
 .conds .chip.sm{display:inline-flex;align-items:center;flex:0 1 auto;min-width:0;max-width:100%}
 .conds .chip.sm .ct{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -767,7 +779,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='63';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
+const APP_VER='64';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
 const APP_SHOW=String(+APP_VER-49);     /* 給使用者看的版本：內部 50 = v1、51 = v2、52 = v3…（使用者 2026-12-04 指定），畫面只顯示這個 */
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
@@ -1204,6 +1216,37 @@ function lineScan(){
     return out.concat(rows.length?rows:['（邊緣附近沒有找到會畫線或有底色的元素）']).join('\n');
   }catch(e){return '線條掃描失敗：'+(e&&e.message)}
 }
+/* 藥品外觀（食藥署藥品外觀資料集，shape.json）：用健保代碼對許可證字號。
+   代碼第一個字母是許可證類別；開頭一個字母時第 2～7 碼是號碼，開頭兩個字母時第 3～7 碼前面補 0 */
+let SHAPE=null,shapeLoading=null;
+function shapeKey(code){const m=/^([A-Z]{1,2})\d+$/.exec(code||'');if(!m||code.length!==10)return '';return code[0]+(m[1].length===1?code.slice(1,7):'0'+code.slice(2,7))}
+function shapeOf(x){return SHAPE&&x&&x.k==='drug'&&SHAPE.rows[shapeKey(x.code)]||null}
+function shapeHtml(x){
+  const v=shapeOf(x);if(!v)return '';
+  /* 一張許可證有多種外觀時，各欄用 ;;; 隔開；每一種都一樣就只寫一次 */
+  const multi=s=>{const a=String(s||'').split(';;;').map(a=>a.trim()).filter(Boolean);return (new Set(a).size===1?[a[0]]:a).join('／')};
+  const kv=(k,s)=>{s=multi(s);return s?`<div><dt>${k}</dt><dd>${esc(s)}</dd></div>`:''};
+  const imgs=(v[10]||[]).map(id=>/^https?:/.test(id)?id:SHAPE.meta.img.replace('{id}',encodeURIComponent(id)));
+  return `<div class="sec">藥品外觀</div>
+    <div class="shape">
+      ${imgs.length?`<div class="shimgs">${imgs.map((u,n)=>`<button class="shimg" type="button" data-shimg aria-label="放大或縮小外觀圖片 ${n+1}"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(u)}" alt="${esc(x.name)} 外觀圖片 ${n+1}"></button>`).join('')}</div><div class="hint shoff" hidden>圖片放在食藥署網站，需要網路才看得到。</div>`:''}
+      <dl class="shkv">${kv('形狀',v[2])}${kv('顏色',v[3])}${kv('刻痕',v[4])}${kv('外觀尺寸',v[5])}${kv('標註一',v[6])}${kv('標註二',v[7])}${kv('特殊劑型',v[8])}${kv('特殊氣味',v[9])}</dl>
+      <div class="hint">食藥署藥品外觀資料（${esc(fmtDate(SHAPE.meta.fetchedAt))}）：${esc(v[0])}　${esc(v[1])}${imgs.length?'。點圖片可放大。':''}</div>
+    </div>`;
+}
+function shapeFill(){const d=$('dlg'),h=$('dShape');if(!h||d.dataset.i==='')return;const x=items[+d.dataset.i];if(x&&x.k==='drug')h.innerHTML=shapeHtml(x)}
+function loadShape(){
+  if(SHAPE)return Promise.resolve(true);
+  if(!shapeLoading)shapeLoading=fetch('shape.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(db=>{SHAPE=db;shapeFill();freshenShape().catch(()=>{});return true}).catch(()=>{shapeLoading=null;return false});
+  return shapeLoading;
+}
+async function freshenShape(){
+  const f=lastV&&lastV.shape&&lastV.shape.fetchedAt;if(!f||!SHAPE||f===SHAPE.meta.fetchedAt)return false;
+  const r=await fetch('shape.json',{cache:'reload'});if(!r.ok)throw new Error('HTTP '+r.status);
+  const copy=r.clone();const db=await r.json();
+  try{if('caches' in window){const c=await caches.open('nhi-data');await c.put(new URL('shape.json',location.href).href,copy)}}catch(e){}
+  SHAPE=db;shapeFill();return true;
+}
 function openItem(i,opt){
   opt=opt||{};
   const x=items[i];if(!x)return;
@@ -1244,6 +1287,7 @@ function openItem(i,opt){
       <div class="hprice"><div><div class="lbl">${kind==='all'?KO(x).label+'・':''}${KO(x).lbl}</div><div class="big">${P(x)}<small>${U(x)}</small>${xk==='drug'?ptag(x):''}</div></div>${x.range?`<div><div class="lbl">生效起迄</div><div class="hv">${esc(x.range)}</div></div>`:''}</div>
     </div>
     <dl class="card">${rows}</dl>
+    ${xk==='drug'?`<div id="dShape">${shapeHtml(x)}</div>`:''}
     ${xk==='drug'&&x.ingName?`<div class="sec-row"><span class="sec">同成分（不分劑型、規格）</span><button class="tbtn" type="button" data-ingr>列出 ${items.filter(o=>o.k==='drug'&&o.ingName===x.ingName).length} 項</button></div>`:''}
     ${cg?`<div class="sec">最近一次資料更新的異動（${esc(fmtDate(CH[xk].from))} → ${esc(fmtDate(CH[xk].to))}）</div><div class="memo">${cg.map(esc).join('\n')}</div>`:''}
     ${others.length?`<div class="sec">同代碼的其他生效期間</div><div class="memo">${others.map(o=>esc(o.range)+'　'+P(o)+' '+U(o)+'\n'+esc(o.name)).join('\n\n')}</div>`:''}
@@ -1277,6 +1321,7 @@ async function copyText(t){
 
 function refreshList(){const keep=window.scrollY;const n=shown;if(st.part==='★')fillChap();run(true);while(shown<n&&shown<result.length)more();window.scrollTo(0,keep);markSel($('dlg').dataset.i)}
 $('dBody').addEventListener('click',e=>{
+  const sh=e.target.closest('[data-shimg]');if(sh){sh.classList.toggle('big');return}
   const n=e.target.closest('[data-near]');
   if(n){openItem(+n.dataset.near,{user:true,link:true});return}
   const cur=items[+$('dlg').dataset.i];
@@ -1304,6 +1349,8 @@ $('dBody').addEventListener('click',e=>{
 });
 $('dPrev').addEventListener('click',()=>{if(detailStack.length)openItem(detailStack.pop(),{keepStack:true})});
 let noteTimer;
+/* 外觀圖片載不到（沒有網路）：收掉圖片，改顯示一行說明 */
+$('dBody').addEventListener('error',e=>{const im=e.target;if(!im||im.tagName!=='IMG'||!im.closest('.shimg'))return;const box=im.closest('.shimgs');im.closest('.shimg').remove();if(box&&!box.children.length){const off=box.parentNode.querySelector('.shoff');if(off)off.hidden=false;box.remove()}},true);
 $('dBody').addEventListener('input',e=>{
   if(e.target.id!=='dNote')return;
   const x=items[+$('dlg').dataset.i];const v=e.target.value.trim();
@@ -1757,6 +1804,7 @@ function loadKind(k){
       const r=await fetch(KINDS[k].file);
       if(!r.ok)throw new Error('HTTP '+r.status);
       build(k,await r.json());
+      if(k==='drug')loadShape();
       freshen(k).then(up=>{if(up&&k===kind)toast(KINDS[k].label+'資料已更新為 '+fmtDate(SETS[k].db.meta.fetchedAt))}).catch(()=>{});
       return true;
     }catch(e){
@@ -2188,7 +2236,7 @@ async function loadData(){
   await checkUpdate(false);
   loadChanges();   /* 沒網路時 checkUpdate 會提早結束，這裡再讀一次（有快取就用快取） */
   /* 其他兩種資料趁空檔先抓進離線快取，之後沒網路也能切過去查 */
-  setTimeout(()=>{DATA_KINDS.forEach(k=>{if(!SETS[k]&&!loading[k])fetch(KINDS[k].file).then(r=>r.ok&&r.arrayBuffer()).catch(()=>{})})},4000);
+  setTimeout(()=>{DATA_KINDS.forEach(k=>{if(!SETS[k]&&!loading[k])fetch(KINDS[k].file).then(r=>r.ok&&r.arrayBuffer()).catch(()=>{})});if(!SHAPE&&!shapeLoading)fetch('shape.json').then(r=>r.ok&&r.arrayBuffer()).catch(()=>{})},4000);
 }
 let lastV=null;
 const verOf=(v,k)=>k==='pay'?v.fetchedAt:(v[k]&&v[k].fetchedAt);
@@ -2220,6 +2268,7 @@ async function checkUpdate(manual){
     }
     const done=[];
     for(const k of DATA_KINDS)if(SETS[k]&&await freshen(k))done.push(KINDS[k].label);
+    try{if(await freshenShape())done.push('藥品外觀')}catch(e){}
     loadChanges();
     if(done.length)toast(done.join('、')+'資料已更新');
     else if(manual)toast('已是最新資料');
