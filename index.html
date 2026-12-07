@@ -784,7 +784,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='69';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
+const APP_VER='70';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
 const APP_SHOW=String(+APP_VER-49);     /* 給使用者看的版本：內部 50 = v1、51 = v2、52 = v3…（使用者 2026-12-04 指定），畫面只顯示這個 */
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
@@ -1025,6 +1025,10 @@ function run(keep){
   else if(st.part)out=out.filter(x=>x.part===st.part);
   if(st.chap&&st.part!=='★'&&st.part!=='℞')out=out.filter(x=>x.cat===st.chap);
   if(st.ingr)out=out.filter(x=>x.ingName===st.ingr);
+  /* 同成分清單：同一個分類分組（同劑型、同規格）裡價格最低的，卡片上標「同規格最低價」。不同規格之間不比 */
+  GMIN=null;
+  if(st.ingr){const lo={},hi={};items.forEach(o=>{if(o.k!=='drug'||o.ingName!==st.ingr||!o.group||!(o.pts>0))return;const g=o.group;if(lo[g]===undefined||o.pts<lo[g])lo[g]=o.pts;if(hi[g]===undefined||o.pts>hi[g])hi[g]=o.pts});
+    GMIN={};for(const g in lo)if(lo[g]<hi[g])GMIN[g]=lo[g]}
   /* 進階篩選 */
   const f=st.f;
   if(f.min!==''||f.max!==''){const a=f.min===''?-Infinity:+f.min,b=f.max===''?Infinity:+f.max;out=out.filter(x=>x.pts>=a&&x.pts<=b)}
@@ -1085,6 +1089,7 @@ function hl(text,toks){
 }
 
 const COPY='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
+let GMIN=null;
 function card(x,toks){
     const tags=[];
     if(favs.has(x.code))tags.push(`<span class="tag">★ ${esc(favGroups[x.code]||'收藏')}</span>`);
@@ -1110,6 +1115,7 @@ function card(x,toks){
       const n=licNorm(x),t=n&&toks.find(t=>!x.hay.includes(t)&&n.includes(t));
       if(t){const flat=licOf(x)[1].replace(/\s+/g,' ');const pos=norm(flat).length===flat.length?norm(flat).indexOf(t):-1;const a=Math.max(0,pos-14);isnip=(a>0?'…':'')+flat.slice(a,a+60)+(a+60<flat.length?'…':'')}
     }
+    if(GMIN&&x.group&&GMIN[x.group]===x.pts)tags.push('<span class="tag chg">同規格最低價</span>');
     const ctl=x.k==='drug'?ctlOf(x):'';if(ctl)tags.push(`<span class="tag warn">${esc(ctl.replace('管制藥品','管制藥'))}</span>`);
     const qa=`<span class="qa"><span class="qb${favs.has(x.code)?' on':''}" data-qfav role="button" aria-label="${favs.has(x.code)?'取消收藏':'收藏'}" title="${favs.has(x.code)?'取消收藏':'收藏'}">${STAR}</span><span class="qb${cmp.includes(cmpKey(x))?' on':''}" data-qcmp role="button" aria-label="加入比較" title="加入比較">${CMPICO}</span></span>`;
     return `<button class="item k-${x.k}${String(x.i)===$('dlg').dataset.i&&isWide()?' sel':''}${bulk.on?' pick'+(bulk.sel.has(x.code)?' picked':''):''}" type="button" data-i="${x.i}">${qa}
@@ -1675,12 +1681,16 @@ function showAbout(){
   const d=document.documentElement;
   const info=k=>{const S=SETS[k],v=lastV&&(k==='pay'?lastV:lastV[k]);const f=S?S.db.meta.fetchedAt:v&&v.fetchedAt,c=S?S.db.meta.count:v&&v.count;
     return f?esc(fmtDate(f))+(c?'・'+c.toLocaleString()+' 筆':''):'尚未載入';};
+  /* 食藥署的兩份附加資料：載入過用檔案裡的時間，還沒載入用 version.json 的 */
+  const extra=(db,key,unit)=>{const v=lastV&&lastV[key];const f=db?db.meta.fetchedAt:v&&v.fetchedAt,c=db?db.meta.count:v&&v.count;return f?esc(fmtDate(f))+(c?'・'+c.toLocaleString()+' '+unit:''):'尚未載入'};
   $('aTitle').textContent='關於這個工具';
   $('aBody').innerHTML=`<div class="actions" style="padding:0 0 .7rem;border:0"><button class="btn primary" type="button" id="guideBtn">使用說明</button></div>
     <div class="sec">資料</div>
     <div class="card">
       <div class="row"><dt>程式版本</dt><dd>v${APP_SHOW}</dd></div>
       ${DATA_KINDS.map(k=>`<div class="row"><dt>${KINDS[k].label}資料</dt><dd>${info(k)}</dd></div>`).join('')}
+      <div class="row"><dt>藥品外觀資料（食藥署）</dt><dd>${extra(SHAPE,'shape','張許可證')}</dd></div>
+      <div class="row"><dt>適應症與管制級別（食藥署）</dt><dd>${extra(LIC,'lic','張許可證')}</dd></div>
       <div class="row"><dt>範圍</dt><dd>目前給付中的項目</dd></div>
     </div>
     <div class="actions" style="padding:.2rem 0 .3rem;border:0"><button class="btn" type="button" id="chk">檢查資料更新</button></div>
