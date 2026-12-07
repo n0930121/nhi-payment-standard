@@ -568,6 +568,10 @@ html.desk #dlg .actions{background:none}
 .foldbtn svg{width:1rem;height:1rem;transition:transform .15s}
 .foldbtn[aria-expanded="true"] svg{transform:rotate(90deg)}
 .foldbtn .sec{margin:0}
+/* 內部第 62 版：明細裡的小標題（備註、相鄰項目、同成分…）改成深色粗體，左邊加一條種類顏色的直條 */
+#dlg .sec{font-size:.95rem;color:var(--ink);font-weight:700;border-left:.28rem solid var(--kc);padding-left:.55rem;margin-top:1.5rem;line-height:1.3}
+#dlg .sec-row{margin-top:1.5rem}
+#dlg .sec-row .sec{margin-top:0}
 .fcnt{font-size:.72rem;font-weight:600;background:var(--line);color:var(--ink);border-radius:.6rem;padding:0 .45rem;font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion: reduce){.hd,.logo,.foldbtn svg{transition:none}}
 /* 列印：只印「列印區」，一律白底黑字 */
@@ -759,7 +763,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='61';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
+const APP_VER='62';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
 const APP_SHOW=String(+APP_VER-49);     /* 給使用者看的版本：內部 50 = v1、51 = v2、52 = v3…（使用者 2026-12-04 指定），畫面只顯示這個 */
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
