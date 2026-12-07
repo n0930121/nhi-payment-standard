@@ -427,6 +427,8 @@ html.wide .wonly{display:inline}
 /* 目前套用的條件 */
 .conds{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:0 0 .7rem}
 .conds .chip.sm{background:var(--pri-soft);color:var(--pri);gap:.35rem}
+/* 內部第 69 版：並排比較裡的外觀小圖 */
+.cshape{width:5.5rem;height:5.5rem;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:.6rem;display:block;margin-bottom:.35rem}
 /* 內部第 67 版：管制藥品級別的標籤（明細最上面，接在給付狀態後面） */
 #dCtl:not(:empty){margin-left:.5rem}
 /* 內部第 64 版：藥品明細的「藥品外觀」（食藥署資料） */
@@ -665,6 +667,7 @@ html.desk #dlg .actions{background:none}
       <span class="mwrap" id="moreBox"><button class="tbtn" type="button" id="moreBtn" aria-haspopup="true" aria-expanded="false">更多</button>
         <span class="menu" id="moreMenu" hidden>
           <label><input type="checkbox" id="memo">也搜尋備註</label>
+          <label id="indLbl" hidden><input type="checkbox" id="ind">也搜尋適應症</label>
           <button class="tbtn" type="button" id="multiBtn">多筆查詢</button>
           <button class="tbtn" type="button" id="expBtn" hidden>匯出 Excel</button>
           <button class="tbtn" type="button" id="grpBtn" hidden></button>
@@ -781,7 +784,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='68';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
+const APP_VER='69';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
 const APP_SHOW=String(+APP_VER-49);     /* 給使用者看的版本：內部 50 = v1、51 = v2、52 = v3…（使用者 2026-12-04 指定），畫面只顯示這個 */
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
@@ -973,7 +976,7 @@ function activate(){
   const isState=c=>c[0]===''||(SPECIAL.includes(c[0])&&c[0]!=='-');
   $('chipsA').innerHTML=chips.filter(isState).map(chipHtml).join('');
   const cb=chips.filter(c=>!isState(c));$('chipsB').innerHTML=cb.map(chipHtml).join('');$('chipsB').hidden=!cb.length;
-  syncFilt();
+  syncFilt();syncMore();
   $('asofText').textContent='資料 '+fmtDate(DB.meta.fetchedAt);
   staleCheck();
   fillChap();run();
@@ -1030,10 +1033,12 @@ function run(keep){
   if(f.mix)out=out.filter(x=>x.mix===f.mix);
   if(f.cls)out=out.filter(x=>x.cls===f.cls);
   if(toks.length){
+    const ind=indOn();
     out=out.filter(x=>{
       for(const t of toks){
         if(x.hay.includes(t))continue;
         if(st.memo){if(x.nmemo===null)x.nmemo=norm(x.memo);if(x.nmemo.includes(t))continue}
+        if(ind&&licNorm(x).includes(t))continue;
         if(notes[x.code]&&favs.has(x.code)&&norm(notes[x.code]).includes(t))continue;
         return false;
       }
@@ -1099,6 +1104,13 @@ function card(x,toks){
         snip=(a>0?'…':'')+flat.slice(a,a+60)+(a+60<flat.length?'…':'');
       }
     }
+    /* 勾了「也搜尋適應症」且是靠適應症找到的：顯示適應症中符合的那一段 */
+    let isnip='';
+    if(indOn()&&toks.length&&x.k==='drug'){
+      const n=licNorm(x),t=n&&toks.find(t=>!x.hay.includes(t)&&n.includes(t));
+      if(t){const flat=licOf(x)[1].replace(/\s+/g,' ');const pos=norm(flat).length===flat.length?norm(flat).indexOf(t):-1;const a=Math.max(0,pos-14);isnip=(a>0?'…':'')+flat.slice(a,a+60)+(a+60<flat.length?'…':'')}
+    }
+    const ctl=x.k==='drug'?ctlOf(x):'';if(ctl)tags.push(`<span class="tag warn">${esc(ctl.replace('管制藥品','管制藥'))}</span>`);
     const qa=`<span class="qa"><span class="qb${favs.has(x.code)?' on':''}" data-qfav role="button" aria-label="${favs.has(x.code)?'取消收藏':'收藏'}" title="${favs.has(x.code)?'取消收藏':'收藏'}">${STAR}</span><span class="qb${cmp.includes(cmpKey(x))?' on':''}" data-qcmp role="button" aria-label="加入比較" title="加入比較">${CMPICO}</span></span>`;
     return `<button class="item k-${x.k}${String(x.i)===$('dlg').dataset.i&&isWide()?' sel':''}${bulk.on?' pick'+(bulk.sel.has(x.code)?' picked':''):''}" type="button" data-i="${x.i}">${qa}
       <span class="top"><span class="code" data-copy="${esc(x.code)}" title="點一下複製代碼">${hl(x.code,toks)}${COPY}</span>${kind==='mat'&&!x.lbl?'':`<span class="cat">${dotOf(x.part)}${esc(lab)}</span>`}</span>
@@ -1107,6 +1119,7 @@ function card(x,toks){
       ${x.en?`<span class="en">${hl(x.en,toks)}</span>`:''}
       ${x.sub?`<span class="en">${hl(x.sub.length>90?x.sub.slice(0,90)+'…':x.sub,toks)}</span>`:''}
       ${snip?`<span class="snip">備註：${hl(snip,toks)}</span>`:''}
+      ${isnip?`<span class="snip">適應症：${hl(isnip,toks)}</span>`:''}
       ${favs.has(x.code)&&notes[x.code]?`<span class="snip">註記：${hl(notes[x.code].replace(/\s+/g,' ').slice(0,80),toks)}</span>`:''}
       ${tags.length?`<span class="meta">${tags.join('')}</span>`:''}
     </button>`;
@@ -1271,7 +1284,7 @@ function licHtml(x){
 function licFill(){const d=$('dlg'),h=$('dLic');if(!h||d.dataset.i==='')return;const x=items[+d.dataset.i];if(x&&x.k==='drug'){h.innerHTML=licHtml(x);if($('dCtl'))$('dCtl').innerHTML=ctlTag(x)}}
 function loadLic(){
   if(LIC)return Promise.resolve(true);
-  if(!licLoading)licLoading=fetch('lic.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(db=>{LIC=db;licFill();ctlChip();freshenLic().catch(()=>{});return true}).catch(()=>{licLoading=null;return false});
+  if(!licLoading)licLoading=fetch('lic.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(db=>{LIC=db;licFill();ctlChip();syncMore();if((kind==='drug'||kind==='all')&&result&&result.length)refreshList();freshenLic().catch(()=>{});return true}).catch(()=>{licLoading=null;return false});
   return licLoading;
 }
 async function freshenLic(){
@@ -1280,6 +1293,17 @@ async function freshenLic(){
   const copy=r.clone();const db=await r.json();
   try{if('caches' in window){const c=await caches.open('nhi-data');await c.put(new URL('lic.json',location.href).href,copy)}}catch(e){}
   LIC=db;licFill();return true;
+}
+/* 適應症的搜尋用文字（正規化後）：每張許可證只算一次 */
+const LICN=new Map();
+function licNorm(x){const v=licOf(x);if(!v||!v[1])return '';let n=LICN.get(v);if(n===undefined){n=norm(v[1]);LICN.set(v,n)}return n}
+/* 並排比較裡的外觀：一張小圖加一行文字 */
+function shapeCmp(x){
+  const v=shapeOf(x);if(!v)return '<span class="hint">沒有資料</span>';
+  const multi=s=>{const a=String(s||'').split(';;;').map(a=>a.trim()).filter(Boolean);return (new Set(a).size===1?[a[0]]:a).join('／')};
+  const id=(v[10]||[])[0],u=id?(/^https?:/.test(id)?id:SHAPE.meta.img.replace('{id}',encodeURIComponent(id))):'';
+  const txt=[multi(v[2]),multi(v[3]),multi(v[4])&&multi(v[4])!=='無'?'刻痕'+multi(v[4]):'',[v[6],v[7]].map(multi).filter(Boolean).join(' ')].filter(Boolean).join('・');
+  return (u?`<img class="cshape" loading="lazy" referrerpolicy="no-referrer" src="${esc(u)}" alt="" onerror="this.remove()">`:'')+`<div>${esc(txt)}</div>`;
 }
 function shapeFill(){const d=$('dlg'),h=$('dShape');if(!h||d.dataset.i==='')return;const x=items[+d.dataset.i];if(x&&x.k==='drug')h.innerHTML=shapeHtml(x)}
 function loadShape(){
@@ -1470,9 +1494,9 @@ $('expBtn').addEventListener('click',()=>{
   const note=x=>notes[x.code]||'';
   let head,rows,widths;
   if(kind==='drug'){
-    head=['藥品代碼','藥品名稱(中文)','藥品名稱(英文)','成分名稱／含量','規格量','單複方','支付價','生效日','迄日','藥商','劑型','藥品分類','分類分組名稱','ATC代碼','給付規定章節','備註','我的註記'];
-    rows=result.map(x=>[x.code,x.en?x.name:'',x.en||x.name,x.ing,x.std,x.mix,x.ptxt==='-'||isNaN(parseFloat(x.ptxt.replace(/,/g,'')))?x.ptxt:x.pts,x.start,x.end||'迄今',x.firm,x.dose,x.cls,x.group,x.atc,x.rules,cut(x.memo),note(x)]);
-    widths=[13,36,36,36,10,7,9,11,11,24,12,14,40,10,16,24,24];
+    head=['藥品代碼','藥品名稱(中文)','藥品名稱(英文)','成分名稱／含量','規格量','單複方','支付價','生效日','迄日','藥商','劑型','藥品分類','分類分組名稱','ATC代碼','給付規定章節','備註','我的註記','適應症','管制藥品級別','許可證字號'];
+    rows=result.map(x=>[x.code,x.en?x.name:'',x.en||x.name,x.ing,x.std,x.mix,x.ptxt==='-'||isNaN(parseFloat(x.ptxt.replace(/,/g,'')))?x.ptxt:x.pts,x.start,x.end||'迄今',x.firm,x.dose,x.cls,x.group,x.atc,x.rules,cut(x.memo),note(x),cut((licOf(x)||[])[1]||''),ctlOf(x),(licOf(x)||[])[0]||'']);
+    widths=[13,36,36,36,10,7,9,11,11,24,12,14,40,10,16,24,24,48,16,24];
   }else if(kind==='mat'){
     head=['特材代碼','中英文品名','產品型號／規格','單位','支付點數','生效日','迄日','是否須事前審查','事前審查生效日期','給付規定代碼','給付規定','許可證字號','藥商名稱','廠牌名稱','我的註記'];
     rows=result.map(x=>[x.code,x.name,cut(x.model),x.unit,x.pts,x.start,x.end||'迄今',x.exam,x.examDate,x.rule,cut([x.cata,x.spec].filter(Boolean).join(' ')+(x.memo?'\n'+x.memo:'')).trim(),x.applyno,x.firm,x.factory,note(x)]);
@@ -1537,7 +1561,10 @@ function renderMulti(){
       ...(kind==='all'?[['種類',e=>esc(KO(e.item).label)]]:[]),
       [K().lbl,e=>`<span class="pts">${P(e.item)}<small>${U(e.item)}</small></span>`],
       ['生效起迄',e=>esc(e.item.range)],
-      ...(kind==='drug'?[['成分／含量',e=>esc(e.item.ing||'—')],['劑型',e=>esc(e.item.dose||'—')],['藥商',e=>esc(e.item.firm||'—')],['分類分組',e=>esc(e.item.group||'—')]]
+      ...(kind==='drug'?[['成分／含量',e=>esc(e.item.ing||'—')],['劑型',e=>esc(e.item.dose||'—')],['藥商',e=>esc(e.item.firm||'—')],['分類分組',e=>esc(e.item.group||'—')],
+          ['管制藥品級別',e=>ctlTag(e.item)||'<span class="hint">—</span>'],
+          ['適應症',e=>{const v=licOf(e.item);return v&&v[1]?`<div class="cmemo">${esc(v[1])}</div>`:'<span class="hint">沒有資料</span>'}],
+          ['藥品外觀',e=>shapeCmp(e.item)]]
         :kind==='mat'?[['型號／規格',e=>esc(e.item.model||'—')],['單位',e=>esc(e.item.unit||'—')],['事前審查',e=>esc(e.item.exam)],['許可證字號',e=>esc(e.item.applyno||'—')]]
         :[['分類',e=>esc(catText(e.item))]]),
       ['留意',e=>e.refs.length?`<span class="tag warn">備註提到 ${e.refs.map(esc).join('、')}</span>`:'<span class="hint">—</span>'],
@@ -1708,6 +1735,7 @@ $('chips2').addEventListener('click',e=>{
 });
 $('sort').addEventListener('change',e=>{st.sort=e.target.value;run()});
 $('memo').addEventListener('change',e=>{st.memo=e.target.checked;syncMore();run()});
+$('ind').addEventListener('change',e=>{st.ind=e.target.checked;syncMore();run()});
 document.querySelector('main').addEventListener('click',async e=>{
   const fo=e.target.closest('[data-fold]');
   if(fo){const k=fo.dataset.fold;homeFold[k]=fo.getAttribute('aria-expanded')==='true';store.set('nhi.homeFold',homeFold);renderHome([]);return}
@@ -2007,7 +2035,9 @@ document.addEventListener('click',e=>{
   if(!$('moreMenu').hidden&&!e.target.closest('#moreBox')){$('moreMenu').hidden=true;$('moreBtn').setAttribute('aria-expanded','false')}
   const dm=$('dMenu');if(dm&&!dm.hidden&&!e.target.closest('#dActions .mwrap'))dm.hidden=true;
 });
-const syncMore=()=>{$('moreBtn').textContent='更多'+(st.memo?'・備註':'');$('moreBtn').setAttribute('aria-pressed',String(st.memo))};
+/* 「也搜尋適應症」只在藥品、綜合，而且許可證資料載入後才出現；兩個都勾時按鈕只寫數字，免得工具列太長 */
+const indOn=()=>!!(st.ind&&LIC&&(kind==='drug'||kind==='all'));
+const syncMore=()=>{const can=!!LIC&&(kind==='drug'||kind==='all');$('indLbl').hidden=!can;$('ind').checked=!!st.ind;const m=st.memo,i=indOn();$('moreBtn').textContent='更多'+(m&&i?'・2':m?'・備註':i?'・適應症':'');$('moreBtn').setAttribute('aria-pressed',String(m||i))};
 
 /* ---------- 常用組合：把一組常一起查的代碼存起來 ---------- */
 function renderCombos(){
@@ -2159,7 +2189,7 @@ function showGuide(){
     <h3>3. 縮小範圍</h3>
     <div class="memo">搜尋框下面有兩列按鈕，可以和關鍵字一起用：上面一列是狀態，下面一列是分類。
 <b>收藏</b>、<b>最近</b>：你收藏的、最近看過的。
-<b>新生效</b>：尚未生效或生效未滿 90 天。<b>將停止</b>：有停止日期，會自動依停止日期由近到遠排（排序選單裡也有「停止日期近→遠」）。<b>異動</b>：每月更新後新增或調整的（有異動時才出現）。<b>管制藥</b>（只在藥品）：列出第一到第四級管制藥品，點了之後第二列可以選級別；級別來自食藥署的許可證資料。
+<b>新生效</b>：尚未生效或生效未滿 90 天。<b>將停止</b>：有停止日期，會自動依停止日期由近到遠排（排序選單裡也有「停止日期近→遠」）。<b>異動</b>：每月更新後新增或調整的（有異動時才出現）。<b>管制藥</b>（只在藥品）：列出第一到第四級管制藥品，點了之後第二列可以選級別；級別來自食藥署的許可證資料。清單上的管制藥會帶一個「第Ｘ級管制藥」標籤。「更多」裡勾「也搜尋適應症」，可以用病症（例如「失眠」）找藥。
 藥品可以按「改依 ATC 分類」切換分類方式。
 「篩選」可以限定點數或價格範圍；藥品可再選藥商、單複方、藥品分類；特材可再選藥商、廠牌。
 同時用了好幾個條件時，清單上方會列出目前的條件，每一個都可以按 ✕ 單獨取消，或「全部清除」。
