@@ -781,7 +781,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='67';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
+const APP_VER='68';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
 const APP_SHOW=String(+APP_VER-49);     /* 給使用者看的版本：內部 50 = v1、51 = v2、52 = v3…（使用者 2026-12-04 指定），畫面只顯示這個 */
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
@@ -818,7 +818,7 @@ const KINDS={
 };
 const DATA_KINDS=['pay','drug','mat'];          /* 真正有資料檔的三種 */
 const KCOL={pay:'#3f7ea6',drug:'#8a7bb0',mat:'#4f9482'};
-const SPECIAL='★◷⌛✧△-';                        /* 不是「分類」的特殊按鈕：收藏、最近、將停止、新生效、異動、其他 */
+const SPECIAL='★◷⌛✧△℞-';                        /* 不是「分類」的特殊按鈕：收藏、最近、將停止、新生效、異動、其他 */
 let kind=store.get('nhi.kind','pay');if(!KINDS[kind])kind='pay';
 const SETS={};                                 /* 已載入的資料：種類 → {db,items,codeMap} */
 const K=()=>KINDS[kind];
@@ -962,6 +962,7 @@ function activate(){
   if((kind==='all'?DATA_KINDS:[kind]).some(hasChg))chips.push(['△','異動']);
   if(items.some(x=>x.fresh))chips.push(['✧','新生效']);
   if(items.some(x=>x.ending))chips.push(['⌛','將停止']);
+  if(kind==='drug'&&LIC)chips.push(['℞','管制藥']);   /* 只有藥品頁籤、許可證資料載入後才有 */
   chips.push(...parts.map(p=>[p,p]));
   if(items.some(x=>!x.part))chips.push(['-',kind==='drug'&&drugGroup==='atc'?'未列 ATC':K().other]);
   $('grpBtn').hidden=kind!=='drug';$('grpBtn').textContent=drugGroup==='atc'?'改依劑型分類':'改依 ATC 分類';
@@ -989,6 +990,13 @@ function fillChap(){
     row.innerHTML=[['','全部收藏'],...gs.map(g=>[g,g]),['∅','未分組']].map(([v,t])=>`<button class="chip sm" type="button" data-cat="${esc(v)}" aria-pressed="${v===st.chap}">${esc(t)}</button>`).join('');
     row.hidden=false;return;
   }
+  /* 在「管制藥」裡，第二列是級別 */
+  if(st.part==='℞'){
+    const has=new Set(items.map(ctlOf).filter(Boolean));const lv=CTL_LEVELS.filter(l=>has.has(l));
+    if(st.chap&&!lv.includes(st.chap))st.chap='';
+    row.innerHTML=[['','全部管制藥'],...lv.map(l=>[l,l.replace('管制藥品','')])].map(([v,t])=>`<button class="chip sm" type="button" data-cat="${esc(v)}" aria-pressed="${v===st.chap}">${esc(t)}</button>`).join('');
+    row.hidden=false;return;
+  }
   const order=CATS.filter(c=>c[1]===st.part&&c[2]).map(c=>c[2]);
   const cs=st.part&&!SPECIAL.includes(st.part)?[...new Set(items.filter(x=>x.part===st.part&&x.cat).map(x=>x.cat))].sort(kind==='pay'?(a,b)=>order.indexOf(a)-order.indexOf(b):(a,b)=>a.localeCompare(b)):[];
   if(cs.length<2){row.hidden=true;row.innerHTML='';st.chap='';return}
@@ -1009,9 +1017,10 @@ function run(keep){
   else if(st.part==='△')out=out.filter(x=>chgOf(x));
   else if(st.part==='✧')out=out.filter(x=>x.fresh);
   else if(st.part==='⌛')out=out.filter(x=>x.ending);
+  else if(st.part==='℞')out=out.filter(x=>{const c=ctlOf(x);return c&&(!st.chap||c===st.chap)});
   else if(st.part==='-')out=out.filter(x=>!x.part);
   else if(st.part)out=out.filter(x=>x.part===st.part);
-  if(st.chap&&st.part!=='★')out=out.filter(x=>x.cat===st.chap);
+  if(st.chap&&st.part!=='★'&&st.part!=='℞')out=out.filter(x=>x.cat===st.chap);
   if(st.ingr)out=out.filter(x=>x.ingName===st.ingr);
   /* 進階篩選 */
   const f=st.f;
@@ -1242,6 +1251,9 @@ let LIC=null,licLoading=null;
 const LIC_CUT=260;
 function licOf(x){return LIC&&x&&x.k==='drug'&&LIC.rows[shapeKey(x.code)]||null}
 /* 管制藥品級別：只認「第Ｘ級管制藥品」；用提醒色標籤，明細最上面和許可證區各一個 */
+const CTL_LEVELS=['第一級管制藥品','第二級管制藥品','第三級管制藥品','第四級管制藥品'];
+/* 許可證資料比清單晚載入：補上狀態列的「管制藥」按鈕（不重畫清單） */
+function ctlChip(){if(kind!=='drug'||!LIC||!$('chipsA')||$('chipsA').querySelector('[data-part="℞"]'))return;chipName['℞']='管制藥';$('chipsA').insertAdjacentHTML('beforeend','<button class="chip" type="button" data-part="℞" aria-pressed="false">管制藥</button>')}
 function ctlOf(x){const v=licOf(x);return v&&/第.級管制藥品/.test(v[2])?v[2]:''}
 function ctlTag(x){const c=ctlOf(x);return c?`<span class="tag warn">${esc(c)}</span>`:''}
 function licHtml(x){
@@ -1259,7 +1271,7 @@ function licHtml(x){
 function licFill(){const d=$('dlg'),h=$('dLic');if(!h||d.dataset.i==='')return;const x=items[+d.dataset.i];if(x&&x.k==='drug'){h.innerHTML=licHtml(x);if($('dCtl'))$('dCtl').innerHTML=ctlTag(x)}}
 function loadLic(){
   if(LIC)return Promise.resolve(true);
-  if(!licLoading)licLoading=fetch('lic.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(db=>{LIC=db;licFill();freshenLic().catch(()=>{});return true}).catch(()=>{licLoading=null;return false});
+  if(!licLoading)licLoading=fetch('lic.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(db=>{LIC=db;licFill();ctlChip();freshenLic().catch(()=>{});return true}).catch(()=>{licLoading=null;return false});
   return licLoading;
 }
 async function freshenLic(){
@@ -1936,7 +1948,7 @@ $('bulkGrp').addEventListener('click',()=>{
 function condList(){
   const L=[],f=st.f;
   if(st.part)L.push(['part',(SPECIAL.includes(st.part)&&st.part!=='-'?'':'分類：')+(chipName[st.part]||st.part)]);
-  if(st.chap)L.push(['chap',st.part==='★'?'分組：'+(st.chap==='∅'?'未分組':st.chap):'細類：'+st.chap]);
+  if(st.chap)L.push(['chap',st.part==='★'?'分組：'+(st.chap==='∅'?'未分組':st.chap):(st.part==='℞'?'級別：':'細類：')+st.chap]);
   if(st.q.trim())L.push(['q','關鍵字：'+st.q.trim()]);
   if(st.ingr)L.push(['ingr','同成分：'+st.ingr]);
   if(f.min!==''||f.max!=='')L.push(['range',K().sortLbl+' '+(f.min===''?'':f.min)+'～'+(f.max===''?'':f.max)]);
@@ -2147,7 +2159,7 @@ function showGuide(){
     <h3>3. 縮小範圍</h3>
     <div class="memo">搜尋框下面有兩列按鈕，可以和關鍵字一起用：上面一列是狀態，下面一列是分類。
 <b>收藏</b>、<b>最近</b>：你收藏的、最近看過的。
-<b>新生效</b>：尚未生效或生效未滿 90 天。<b>將停止</b>：有停止日期，會自動依停止日期由近到遠排（排序選單裡也有「停止日期近→遠」）。<b>異動</b>：每月更新後新增或調整的（有異動時才出現）。
+<b>新生效</b>：尚未生效或生效未滿 90 天。<b>將停止</b>：有停止日期，會自動依停止日期由近到遠排（排序選單裡也有「停止日期近→遠」）。<b>異動</b>：每月更新後新增或調整的（有異動時才出現）。<b>管制藥</b>（只在藥品）：列出第一到第四級管制藥品，點了之後第二列可以選級別；級別來自食藥署的許可證資料。
 藥品可以按「改依 ATC 分類」切換分類方式。
 「篩選」可以限定點數或價格範圍；藥品可再選藥商、單複方、藥品分類；特材可再選藥商、廠牌。
 同時用了好幾個條件時，清單上方會列出目前的條件，每一個都可以按 ✕ 單獨取消，或「全部清除」。
