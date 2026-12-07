@@ -146,7 +146,7 @@ def main():
         sys.exit(1)
 
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
-    db = {"meta": {"source": SOURCE, "sourceName": "食藥署藥品外觀資料集", "fetchedAt": now, "count": len(rows),
+    db = {"meta": {"source": SOURCE, "sourceName": "藥品外觀資料集", "fetchedAt": now, "count": len(rows),
                    "cols": ["許可證字號", "品名"] + FIELDS + ["圖檔"], "img": IMG_PRE + "{id}?c=o"},
           "rows": dict(sorted(rows.items()))}
     path = os.path.join(ROOT, "shape.json")

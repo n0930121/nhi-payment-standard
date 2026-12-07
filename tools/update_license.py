@@ -96,7 +96,7 @@ def main():
         sys.exit(1)
 
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
-    db = {"meta": {"source": SOURCE, "sourceName": "食藥署未註銷藥品許可證資料集", "fetchedAt": now, "count": len(rows),
+    db = {"meta": {"source": SOURCE, "sourceName": "未註銷藥品許可證資料集", "fetchedAt": now, "count": len(rows),
                    "cols": ["許可證字號", "適應症", "管制藥品分類級別"]},
           "rows": dict(sorted(rows.items()))}
     path = os.path.join(ROOT, "lic.json")
