@@ -427,6 +427,10 @@ html.wide .wonly{display:inline}
 /* 目前套用的條件 */
 .conds{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:0 0 .7rem}
 .conds .chip.sm{background:var(--pri-soft);color:var(--pri);gap:.35rem}
+/* 內部第 63 版：條件文字太長時截斷加「…」，✕ 一定留在畫面內 */
+.conds .chip.sm{display:inline-flex;align-items:center;flex:0 1 auto;min-width:0;max-width:100%}
+.conds .chip.sm .ct{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.conds .chip.sm span[aria-hidden]{flex:none}
 .conds .chip.sm[data-cond=all]{background:none;color:var(--sub);text-decoration:underline}
 .sugg{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;align-items:center;margin-top:.9rem}
 /* 底部浮動列：比較清單、整批管理 */
@@ -763,7 +767,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='62';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
+const APP_VER='63';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
 const APP_SHOW=String(+APP_VER-49);     /* 給使用者看的版本：內部 50 = v1、51 = v2、52 = v3…（使用者 2026-12-04 指定），畫面只顯示這個 */
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
@@ -1862,7 +1866,7 @@ function renderConds(){
   const L=condList(),box=$('conds');
   /* 只有一個單純的條件（例如只選了分類，或只打了關鍵字）時不用多顯示一列 */
   if(L.length<2&&!st.ingr&&!filtCount()){box.hidden=true;box.innerHTML='';return}
-  box.innerHTML=L.map(([k,t])=>`<button class="chip sm" type="button" data-cond="${k}" aria-label="取消條件：${esc(t)}">${esc(t)}<span aria-hidden="true">✕</span></button>`).join('')+'<button class="chip sm" type="button" data-cond="all">全部清除</button>';
+  box.innerHTML=L.map(([k,t])=>`<button class="chip sm" type="button" data-cond="${k}" aria-label="取消條件：${esc(t)}" title="${esc(t)}"><span class="ct">${esc(t)}</span><span aria-hidden="true">✕</span></button>`).join('')+'<button class="chip sm" type="button" data-cond="all">全部清除</button>';
   box.hidden=false;
 }
 function clearCond(k){
