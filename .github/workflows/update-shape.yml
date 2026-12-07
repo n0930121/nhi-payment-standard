@@ -1,4 +1,4 @@
-name: 每週更新食藥署資料（藥品外觀、適應症）
+name: 每週更新藥品外觀與適應症
 
 on:
   schedule:
@@ -19,11 +19,11 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: 重抓食藥署藥品外觀資料
+      - name: 重抓藥品外觀資料
         id: shape
         continue-on-error: true
         run: python3 tools/update_shape.py
-      - name: 重抓食藥署藥品許可證資料（適應症、管制藥品級別）
+      - name: 重抓藥品許可證資料（適應症、管制藥品級別）
         id: lic
         continue-on-error: true
         run: python3 tools/update_license.py

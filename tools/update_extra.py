@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""重抓健保署「用藥品項」與「特殊材料品項」（只抓給付中），產生 drug.json、mat.json，
+"""重抓「用藥品項」與「特殊材料品項」（只抓給付中），產生 drug.json、mat.json，
 並把各自的資料時間寫進 version.json 的 drug、mat 欄位。
 
 用法：
@@ -203,7 +203,7 @@ def build_mat(raw, meta, rules=None):
 def check(cfg, raw, total, old):
     errs = []
     if total is None or len(raw) != total:
-        errs.append("筆數 %d 與健保署回報的 %s 不一致" % (len(raw), total))
+        errs.append("筆數 %d 與來源回報的 %s 不一致" % (len(raw), total))
     if len(raw) < cfg["min"]:
         errs.append("筆數只有 %d，低於 %d，可能抓取不完整" % (len(raw), cfg["min"]))
     name_keys = ("druG_ENAME", "druG_CNAME") if cfg["key"] == "drug" else ("name",)

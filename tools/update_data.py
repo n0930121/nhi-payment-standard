@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""重抓健保署支付標準（目前給付中的項目），產生 data.json 與 version.json。
+"""重抓支付標準（目前給付中的項目），產生 data.json 與 version.json。
 
 用法：
-  python tools/update_data.py                 向健保署分頁抓取（每頁 50 筆）
+  python tools/update_data.py                 向來源網站分頁抓取（每頁 50 筆）
   python tools/update_data.py --from-file X   用已存的原始 JSON 重建（測試用，不連網）
 
 任何一項檢查沒過就以非 0 結束，不會寫入檔案，舊資料維持原狀。
@@ -89,7 +89,7 @@ def build(raw, fetched_at):
 def check(raw, total, old):
     errs = []
     if total is None or len(raw) != total:
-        errs.append("筆數 %d 與健保署回報的 %s 不一致" % (len(raw), total))
+        errs.append("筆數 %d 與來源回報的 %s 不一致" % (len(raw), total))
     if len(raw) < 5000:
         errs.append("筆數只有 %d，低於 5000，可能抓取不完整" % len(raw))
     bad = [x for x in raw if not x.get("treaT_CODE") or not (x.get("curE_CNAME") or "").strip()

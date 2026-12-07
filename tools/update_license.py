@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""重抓食藥署「未註銷藥品許可證資料集」，只留健保給付中藥品用得到的許可證，
+"""重抓「未註銷藥品許可證資料集」，只留健保給付中藥品用得到的許可證，
 取出適應症與管制藥品分類級別，產生 lic.json，並把資料時間寫進 version.json 的 lic 欄位。
 
 資料來源：https://data.fda.gov.tw/data/opendata/export/37/json （ZIP，政府資料開放授權條款第 1 版）
 健保代碼與許可證字號的對應規則和 update_shape.py 相同（共用它的函式）。
-安全檢查：健保和食藥署兩邊的品名不像同一個藥的，那一張不收。
+安全檢查：藥品資料和許可證資料兩邊的品名不像同一個藥的，那一張不收。
 
 用法：python tools/update_license.py [--dry-run]
 """
@@ -85,7 +85,7 @@ def main():
     levels = {}
     for v in rows.values():
         levels[v[2]] = levels.get(v[2], 0) + 1
-    print("[lic] 食藥署 %d 筆；收進 %d 張許可證；鍵衝突 %d；品名對不上而拿掉 %d" % (
+    print("[lic] 來源 %d 筆；收進 %d 張許可證；鍵衝突 %d；品名對不上而拿掉 %d" % (
         len(raw), len(rows), len(clash), len(mismatch)))
     for m in mismatch[:20]:
         print("   拿掉：", m)

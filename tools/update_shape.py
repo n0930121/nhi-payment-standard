@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""重抓食藥署「藥品外觀資料集」，對到健保藥品代碼，產生 shape.json，
+"""重抓「藥品外觀資料集」，對到健保藥品代碼，產生 shape.json，
 並把資料時間寫進 version.json 的 shape 欄位。
 
 資料來源：https://data.fda.gov.tw/data/opendata/export/42/json （ZIP，政府資料開放授權條款第 1 版）
@@ -9,7 +9,7 @@
   代碼開頭一個字母時，第 2～7 碼是許可證號碼；開頭兩個字母時，第 3～7 碼前面補 0。
   shape.json 的鍵＝「字母＋六位號碼」，例如 A000072。
 
-安全檢查：每一張對得上健保代碼的許可證，都拿健保的品名和食藥署的品名比一次，
+安全檢查：每一張對得上健保代碼的許可證，都拿藥品資料的品名和外觀資料的品名比一次，
 不像同一個藥的就整張拿掉，寧可不顯示也不要顯示錯的外觀。
 
 用法：python tools/update_shape.py [--dry-run]
@@ -136,7 +136,7 @@ def main():
 
     hit = sum(1 for k in by_key if k in rows)
     hit_rows = sum(len(v) for k, v in by_key.items() if k in rows)
-    print("[shape] 食藥署 %d 筆；可用 %d 筆；許可證類別不在對應表 %d 筆；鍵重複 %d 筆；品名對不上而拿掉 %d 筆" % (
+    print("[shape] 來源 %d 筆；可用 %d 筆；許可證類別不在對應表 %d 筆；鍵重複 %d 筆；品名對不上而拿掉 %d 筆" % (
         len(raw), len(rows), skipped, dup, len(mismatch)))
     for m in mismatch[:20]:
         print("   拿掉：", m)
