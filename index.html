@@ -784,7 +784,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>';
-const APP_VER='71';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
+const APP_VER='72';     /* 內部版號：每次上線加 1，和 version.json 的 app、sw.js 的 nhi-shell-vN 一起加；自動更新靠它判斷 */
 const APP_SHOW=String(+APP_VER-49);     /* 給使用者看的版本：內部 50 = v1、51 = v2、52 = v3…（使用者 2026-12-04 指定），畫面只顯示這個 */
 const PAGE=60;
 let DB=null, items=[], result=[], shown=0;
@@ -793,6 +793,25 @@ let notes=store.get('nhi.notes',{});          /* 收藏的個人註記：{代碼
 let recents=store.get('nhi.recent',[]);        /* 最近查看的代碼，新的在前，最多 20 筆 */
 let codeMap=new Map();                         /* 代碼 → 該代碼的所有期間 */
 const detailStack=[];                          /* 從備註連結跳轉時，記住上一筆 */
+/* 即將調整：同一個代碼同時有「現在適用」和「尚未生效」兩段時配成一對。
+   回傳 {cur, nxt, kind}；kind：new 新增（目前沒有這個代碼）、up 調升、down 調降、same 點數不變（只改規定） */
+const UP_KINDS=[['up','調升'],['down','調降'],['new','新增'],['same','點數不變']];
+function upOf(x){
+  if(!x)return null;const l=(codeMap.get(String(x.code).toUpperCase())||[]).filter(o=>o.k===x.k);
+  let cur,nxt;
+  if(x.future){nxt=x;cur=l.filter(o=>!o.future).sort((a,b)=>rocNum(b.start)-rocNum(a.start))[0]||null}
+  else{cur=x;nxt=l.filter(o=>o.future).sort((a,b)=>rocNum(a.start)-rocNum(b.start))[0]||null;if(!nxt)return null}
+  const kd=!cur?'new':nxt.pts>cur.pts?'up':nxt.pts<cur.pts?'down':'same';
+  return {cur,nxt,kind:kd};
+}
+/* 「286 → 311 點（+8.7%）」這樣的文字；新增或點數不變時回傳短說明 */
+function upText(u){
+  const un=KO(u.nxt).unit||'';
+  if(u.kind==='new')return '新增項目';
+  if(u.kind==='same')return '點數不變';
+  const d=u.nxt.pts-u.cur.pts,pc=u.cur.pts>0?Math.round(d/u.cur.pts*1000)/10:null;
+  return `${u.cur.pts.toLocaleString()} → ${u.nxt.pts.toLocaleString()} ${un}`+(pc===null?'':`（${d>0?'+':''}${pc}%）`);
+}
 /* 同代碼有多段期間時，取目前有效的那一段 */
 function pick(code){
   const l=codeMap.get(String(code).toUpperCase());if(!l)return null;
@@ -821,7 +840,7 @@ const KINDS={
 };
 const DATA_KINDS=['pay','drug','mat'];          /* 真正有資料檔的三種 */
 const KCOL={pay:'#3f7ea6',drug:'#8a7bb0',mat:'#4f9482'};
-const SPECIAL='★◷⌛✧△℞-';                        /* 不是「分類」的特殊按鈕：收藏、最近、將停止、新生效、異動、其他 */
+const SPECIAL='★◷⌛✧△℞➜-';                        /* 不是「分類」的特殊按鈕：收藏、最近、將停止、新生效、異動、其他 */
 let kind=store.get('nhi.kind','pay');if(!KINDS[kind])kind='pay';
 const SETS={};                                 /* 已載入的資料：種類 → {db,items,codeMap} */
 const K=()=>KINDS[kind];
@@ -965,6 +984,7 @@ function activate(){
   if((kind==='all'?DATA_KINDS:[kind]).some(hasChg))chips.push(['△','異動']);
   if(items.some(x=>x.fresh))chips.push(['✧','新生效']);
   if(items.some(x=>x.ending))chips.push(['⌛','將停止']);
+  if(items.some(x=>x.future))chips.push(['➜','即將調整']);
   if(kind==='drug'&&LIC)chips.push(['℞','管制藥']);   /* 只有藥品頁籤、許可證資料載入後才有 */
   chips.push(...parts.map(p=>[p,p]));
   if(items.some(x=>!x.part))chips.push(['-',kind==='drug'&&drugGroup==='atc'?'未列 ATC':K().other]);
@@ -991,6 +1011,13 @@ function fillChap(){
     if(!gs.length){row.hidden=true;row.innerHTML='';st.chap='';return}
     if(st.chap&&st.chap!=='∅'&&!gs.includes(st.chap))st.chap='';
     row.innerHTML=[['','全部收藏'],...gs.map(g=>[g,g]),['∅','未分組']].map(([v,t])=>`<button class="chip sm" type="button" data-cat="${esc(v)}" aria-pressed="${v===st.chap}">${esc(t)}</button>`).join('');
+    row.hidden=false;return;
+  }
+  /* 在「即將調整」裡，第二列是調整的類型 */
+  if(st.part==='➜'){
+    const has=new Set(items.filter(x=>x.future).map(x=>upOf(x).kind));const ks=UP_KINDS.filter(k=>has.has(k[0]));
+    if(st.chap&&!ks.some(k=>k[0]===st.chap))st.chap='';
+    row.innerHTML=[['','全部'],...ks].map(([v,t])=>`<button class="chip sm" type="button" data-cat="${esc(v)}" aria-pressed="${v===st.chap}">${esc(t)}</button>`).join('');
     row.hidden=false;return;
   }
   /* 在「管制藥」裡，第二列是級別 */
@@ -1020,10 +1047,11 @@ function run(keep){
   else if(st.part==='△')out=out.filter(x=>chgOf(x));
   else if(st.part==='✧')out=out.filter(x=>x.fresh);
   else if(st.part==='⌛')out=out.filter(x=>x.ending);
+  else if(st.part==='➜')out=out.filter(x=>x.future&&(!st.chap||upOf(x).kind===st.chap));
   else if(st.part==='℞')out=out.filter(x=>{const c=ctlOf(x);return c&&(!st.chap||c===st.chap)});
   else if(st.part==='-')out=out.filter(x=>!x.part);
   else if(st.part)out=out.filter(x=>x.part===st.part);
-  if(st.chap&&st.part!=='★'&&st.part!=='℞')out=out.filter(x=>x.cat===st.chap);
+  if(st.chap&&st.part!=='★'&&st.part!=='℞'&&st.part!=='➜')out=out.filter(x=>x.cat===st.chap);
   if(st.ingr)out=out.filter(x=>x.ingName===st.ingr);
   /* 同成分清單：同一個分類分組（同劑型、同規格）裡價格最低的，卡片上標「同規格最低價」。不同規格之間不比 */
   GMIN=null;
@@ -1095,7 +1123,9 @@ function card(x,toks){
     if(favs.has(x.code))tags.push(`<span class="tag">★ ${esc(favGroups[x.code]||'收藏')}</span>`);
     const cg=chgOf(x);if(cg)tags.push(`<span class="tag chg">異動：${esc(cg[0])}${cg.length>1?' 等':''}</span>`);
     const lab=kind==='all'?KO(x).label:kind==='drug'&&drugGroup==='atc'?(x.cat||x.part||'未列 ATC'):(x.lbl||x.cat||x.part||K().other);
-    if(x.future)tags.push(`<span class="tag warn">${esc(x.start)} 起生效</span>`);
+    const up=upOf(x);
+    if(x.future)tags.push(`<span class="tag warn">${esc(x.start)} 起生效</span>`+(up?`<span class="tag chg">${esc(upText(up))}</span>`:''));
+    else if(up)tags.push(`<span class="tag warn">${esc(up.nxt.start)} 起${up.kind==='same'?'規定調整':'改為 '+esc(up.nxt.pts.toLocaleString()+' '+(KO(x).unit||''))}</span>`);
     if(x.ending)tags.push(`<span class="tag warn">給付至 ${esc(x.end)}</span>`);
     /* 勾了「也搜尋備註」且是靠備註內容找到的：在卡片上顯示備註中符合的那一段 */
     let snip='';
@@ -1354,8 +1384,11 @@ function openItem(i,opt){
   const memoTitle=xk==='mat'?'給付規定':'備註';
   const memoHead=xk==='mat'&&(x.cata||x.spec)?esc([x.cata,x.spec].filter(Boolean).join('　'))+'\n\n':'';
   const WARN='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 3 19h18z"/><path d="M12 10v4M12 16.500h.01"/></svg>';
-  const callout=(x.future?`<div class="callout">${WARN}<span><b>尚未生效。</b>${esc(x.start)} 起才適用${others.length?'，目前適用的是下方「同代碼的其他生效期間」':''}。</span></div>`:'')+
-    (x.ending?`<div class="callout">${WARN}<span><b>有停止日期。</b>這一段給付到 ${esc(x.end)} 為止${others.length?'，之後請看下方「同代碼的其他生效期間」':''}。</span></div>`:'');
+  const up=upOf(x);
+  const upJump=(o,txt)=>` <button class="tbtn" type="button" data-near="${o.i}">${txt}</button>`;
+  const callout=(x.future?`<div class="callout">${WARN}<span><b>尚未生效。</b>${esc(x.start)} 起才適用${up&&up.cur?`；${up.kind==='same'?'點數不變，規定有調整':'由 '+esc(upText(up))}`:up&&up.kind==='new'?'；這是新增的項目':''}${!(up&&up.cur)&&others.length?'，目前適用的是下方「同代碼的其他生效期間」':''}。${up&&up.cur?upJump(up.cur,'看目前適用的那一段'):''}</span></div>`:'')+
+    (!x.future&&up?`<div class="callout">${WARN}<span><b>即將調整。</b>${esc(up.nxt.start)} 起${up.kind==='same'?'點數不變，規定有調整':esc(upText(up))}${x.ending?'；這一段給付到 '+esc(x.end)+' 為止':''}。${upJump(up.nxt,'看調整後的那一段')}</span></div>`
+     :x.ending?`<div class="callout">${WARN}<span><b>有停止日期。</b>這一段給付到 ${esc(x.end)} 為止${others.length?'，之後請看下方「同代碼的其他生效期間」':''}。</span></div>`:'');
   $('dBody').innerHTML=`${callout}
     <div class="hero k-${xk}">
       <div class="hx"><span class="hstat${x.future||x.ending?' w':''}">${x.future?'尚未生效':x.ending?'給付至 '+esc(x.end):'給付中'}</span>${xk==='drug'?`<span id="dCtl">${ctlTag(x)}</span>`:''}</div>
@@ -1986,7 +2019,7 @@ $('bulkGrp').addEventListener('click',()=>{
 function condList(){
   const L=[],f=st.f;
   if(st.part)L.push(['part',(SPECIAL.includes(st.part)&&st.part!=='-'?'':'分類：')+(chipName[st.part]||st.part)]);
-  if(st.chap)L.push(['chap',st.part==='★'?'分組：'+(st.chap==='∅'?'未分組':st.chap):(st.part==='℞'?'級別：':'細類：')+st.chap]);
+  if(st.chap)L.push(['chap',st.part==='★'?'分組：'+(st.chap==='∅'?'未分組':st.chap):(st.part==='℞'?'級別：'+st.chap:st.part==='➜'?'類型：'+((UP_KINDS.find(k=>k[0]===st.chap)||[])[1]||st.chap):'細類：'+st.chap)]);
   if(st.q.trim())L.push(['q','關鍵字：'+st.q.trim()]);
   if(st.ingr)L.push(['ingr','同成分：'+st.ingr]);
   if(f.min!==''||f.max!=='')L.push(['range',K().sortLbl+' '+(f.min===''?'':f.min)+'～'+(f.max===''?'':f.max)]);
@@ -2033,7 +2066,7 @@ function staleCheck(){
   const old=ks.map(k=>[k,Math.floor((Date.now()-new Date(SETS[k].db.meta.fetchedAt))/864e5)]).filter(h=>h[1]>40);
   $('asof').classList.toggle('warn',old.length>0);
   if(!old.length){$('staleBar').hidden=true;return}
-  $('staleTxt').textContent=old.map(h=>KINDS[h[0]].label+'資料已經 '+h[1]+' 天沒有更新').join('；')+'。每月的自動更新可能沒有成功，點數或價格可能不是最新的，申報前請以官方公告為準。';
+  $('staleTxt').textContent=old.map(h=>KINDS[h[0]].label+'資料已經 '+h[1]+' 天沒有更新').join('；')+'。自動更新可能沒有成功，點數或價格可能不是最新的，申報前請以官方公告為準。';
   $('staleBar').hidden=false;
 }
 $('staleChk').addEventListener('click',()=>checkUpdate(true));
@@ -2199,7 +2232,7 @@ function showGuide(){
     <h3>3. 縮小範圍</h3>
     <div class="memo">搜尋框下面有兩列按鈕，可以和關鍵字一起用：上面一列是狀態，下面一列是分類。
 <b>收藏</b>、<b>最近</b>：你收藏的、最近看過的。
-<b>新生效</b>：尚未生效或生效未滿 90 天。<b>將停止</b>：有停止日期，會自動依停止日期由近到遠排（排序選單裡也有「停止日期近→遠」）。<b>異動</b>：每月更新後新增或調整的（有異動時才出現）。<b>管制藥</b>（只在藥品）：列出第一到第四級管制藥品，點了之後第二列可以選級別；級別來自藥品許可證資料。清單上的管制藥會帶一個「第Ｘ級管制藥」標籤。「更多」裡勾「也搜尋適應症」，可以用病症（例如「失眠」）找藥。
+<b>新生效</b>：尚未生效或生效未滿 90 天。<b>將停止</b>：有停止日期，會自動依停止日期由近到遠排（排序選單裡也有「停止日期近→遠」）。<b>即將調整</b>：已經公布、還沒生效的調整，卡片上會寫「286 → 311 點」和生效日；點了之後第二列可以只看調升、調降、新增或點數不變的。<b>異動</b>：資料更新後新增或調整的（有異動時才出現）。<b>管制藥</b>（只在藥品）：列出第一到第四級管制藥品，點了之後第二列可以選級別；級別來自藥品許可證資料。清單上的管制藥會帶一個「第Ｘ級管制藥」標籤。「更多」裡勾「也搜尋適應症」，可以用病症（例如「失眠」）找藥。
 藥品可以按「改依 ATC 分類」切換分類方式。
 「篩選」可以限定點數或價格範圍；藥品可再選藥商、單複方、藥品分類；特材可再選藥商、廠牌。
 同時用了好幾個條件時，清單上方會列出目前的條件，每一個都可以按 ✕ 單獨取消，或「全部清除」。
@@ -2216,7 +2249,7 @@ function showGuide(){
 在「收藏」裡，第二列可以依分組篩選。
 「關於」裡可以備份、還原，也可以「分享收藏」：產生連結或 QR Code 傳給同事（不含註記）。
 在「收藏」裡按「更多」→「整批管理收藏」，可以勾選多筆一次改分組或取消收藏。
-收藏的項目在每月更新被調整或刪除時，清單上方會提醒。</div>
+收藏的項目在資料更新被調整或刪除時，清單上方會提醒。</div>
     <h3>6. 一次查很多筆</h3>
     <div class="memo">按「多筆」，把代碼貼進去（空白、逗號、換行分隔都可以）。
 「清單」會列出每一筆和合計；「並排比較」把每一筆排成一欄對照。
@@ -2229,9 +2262,9 @@ function showGuide(){
     <h3>8. 電腦鍵盤</h3>
     <div class="memo"><kbd>/</kbd> 跳到搜尋框　<kbd>↑</kbd><kbd>↓</kbd> 在清單上下移動　<kbd>Esc</kbd> 清除搜尋或關閉視窗　<kbd>?</kbd> 開這份說明</div>
     <h3>9. 資料與更新</h3>
-    <div class="memo">資料是公開資料的副本，只收目前給付中的項目，每月自動更新一次。申報請以官方公告為準。
+    <div class="memo">資料是公開資料的副本，只收目前給付中與已公布即將生效的項目，每 10 天自動更新一次。申報請以官方公告為準。
 第一次切到藥品或特材需要網路，之後沒有網路也能查。
-資料超過 40 天沒更新時，畫面上方會出現提醒（代表每月的自動更新可能沒成功）。
+資料超過 40 天沒更新時，畫面上方會出現提醒（代表自動更新可能沒成功）。
 右上角 ⓘ 是「關於」：看資料日期、檢查更新、備份與分享收藏。調色盤圖示是外觀設定：亮暗、色系、版面風格、字體大小。</div>
   </div>`;
   openPage($('about'));
