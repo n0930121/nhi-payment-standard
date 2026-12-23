@@ -20,6 +20,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.request
 import zipfile
 
@@ -75,11 +76,20 @@ def alike(en1, zh1, en2, zh2):
 
 def fetch():
     req = urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0 (nhi-payment-standard data updater)"})
-    with urllib.request.urlopen(req, timeout=120) as r:
-        raw = r.read()
-    z = zipfile.ZipFile(io.BytesIO(raw))
-    name = [n for n in z.namelist() if n.lower().endswith(".json")][0]
-    return json.loads(z.read(name).decode("utf-8"))
+    # 來源偶爾會回傳不完整或不是壓縮檔的內容：最多試 4 次，每次間隔拉長
+    last = None
+    for i in range(4):
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                raw = r.read()
+            z = zipfile.ZipFile(io.BytesIO(raw))
+            name = [n for n in z.namelist() if n.lower().endswith(".json")][0]
+            return json.loads(z.read(name).decode("utf-8"))
+        except Exception as e:  # 連線中斷、不是壓縮檔、內容不是 JSON 都重試
+            last = e
+            print("下載第 %d 次失敗：%s" % (i + 1, e))
+            time.sleep(20 * (i + 1))
+    raise last
 
 
 def img_ids(v):
