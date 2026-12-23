@@ -1,9 +1,9 @@
-name: 每月更新健保資料
+name: 每 10 天更新資料
 
 on:
   schedule:
-    # 每月 1 日 21:23 UTC = 台灣時間每月 2 日 05:23
-    - cron: '23 21 1 * *'
+    # 每月 1、11、21 日 21:23 UTC = 台灣時間每月 2、12、22 日 05:23
+    - cron: '23 21 1,11,21 * *'
   workflow_dispatch:
 
 permissions:
